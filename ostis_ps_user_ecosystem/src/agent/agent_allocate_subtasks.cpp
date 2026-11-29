@@ -1,6 +1,8 @@
 #include "agent_allocate_subtasks.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <vector>
 
 #include <sc-memory/sc_memory_headers.hpp>
@@ -18,17 +20,13 @@ using trust_utils::WriteFloatLinkContent;
 
 namespace
 {
-// Кандидат на исполнение подзадачи: участник и значение match(σ, s | C),
-// прочитанное из реифицированной оценки, а не вычисленное здесь.
 struct Candidate
 {
   ScAddr system;
+  ScAddr contract;
   float match;
 };
 
-// Первая цель ролевого отношения roleAddr у sourceAddr. В отличие от
-// ForEachRoleTarget применяется к ролям, у которых по модели ровно одна
-// цель (rrel_subtask, rrel_assignee у одной оценки применимости).
 ScAddr RoleTargetOf(ScAgentContext & context, ScAddr const & sourceAddr, ScAddr const & roleAddr)
 {
   ScIterator5Ptr const it5 = context.CreateIterator5(
@@ -38,100 +36,157 @@ ScAddr RoleTargetOf(ScAgentContext & context, ScAddr const & sourceAddr, ScAddr 
   return ScAddr::Empty;
 }
 
-// Запись реестра компетенций, относящаяся к участнику systemAddr
-// (nrel_entry_participant -- функциональное отношение записи на
-// участника, поэтому поиск ведётся от участника обратно по дуге).
-ScAddr RegistryEntryOf(ScAgentContext & context, ScAddr const & systemAddr)
+bool HasRelation(
+    ScAgentContext & context,
+    ScAddr const & sourceAddr,
+    ScAddr const & targetAddr,
+    ScAddr const & relationAddr)
 {
   ScIterator5Ptr const it5 = context.CreateIterator5(
+      sourceAddr, ScType::ConstCommonArc, targetAddr, ScType::ConstPermPosArc, relationAddr);
+  return it5->Next();
+}
+
+bool HasCompleteContext(ScAgentContext & context, ScAddr const & contextAddr)
+{
+  ScAddr const roles[] = {
+      AllocationKeynodes::rrel_goal_context,
+      AllocationKeynodes::rrel_history_context,
+      AllocationKeynodes::rrel_system_context,
+      AllocationKeynodes::rrel_domain_context,
+      AllocationKeynodes::rrel_user_situation_context,
+  };
+  for (ScAddr const & roleAddr : roles)
+  {
+    if (!context.IsElement(RoleTargetOf(context, contextAddr, roleAddr)))
+      return false;
+  }
+  return true;
+}
+
+bool HasValidResources(ScAgentContext & context, ScAddr const & systemAddr, ScAddr const & contextAddr)
+{
+  ScAddr const profileAddr = TargetOf(context, systemAddr, AllocationKeynodes::nrel_has_capability_profile);
+  if (!context.IsElement(profileAddr))
+    return false;
+
+  ScIterator5Ptr const constraintsIt = context.CreateIterator5(
+      profileAddr,
+      ScType::ConstCommonArc,
+      ScType::Unknown,
+      ScType::ConstPermPosArc,
+      AllocationKeynodes::nrel_resource_constraint);
+  while (constraintsIt->Next())
+  {
+    if (!HasRelation(
+            context,
+            constraintsIt->Get(2),
+            contextAddr,
+            AllocationKeynodes::nrel_satisfied_in_context))
+      return false;
+  }
+  return true;
+}
+
+bool HasActiveRegistryEntryWithPolicy(
+    ScAgentContext & context,
+    ScAddr const & systemAddr,
+    ScAddr const & policyAddr)
+{
+  ScIterator5Ptr const entriesIt = context.CreateIterator5(
       ScType::Unknown,
       ScType::ConstCommonArc,
       systemAddr,
       ScType::ConstPermPosArc,
       AllocationKeynodes::nrel_entry_participant);
-  if (it5->Next())
-    return it5->Get(0);
-  return ScAddr::Empty;
-}
-
-// available(s, C): запись реестра существует и её статус активен.
-// Основание -- affirmation_registry_required_for_assignment
-// (concepts/competency_registry.scs). Отсутствие записи означает, что
-// условие НЕ установлено, а не что оно выполнено.
-bool IsAvailable(ScAgentContext & context, ScAddr const & entryAddr)
-{
-  if (!context.IsElement(entryAddr))
-    return false;
-
-  return TargetOf(context, entryAddr, AllocationKeynodes::nrel_entry_status)
-         == AllocationKeynodes::concept_registry_status_active;
-}
-
-// permit(view(C, s), s, C): хотя бы одна политика доступа, приписанная
-// записи реестра (nrel_entry_policy), разрешает участника отношением
-// nrel_permits. Запись без политики разрешением не считается: отсутствие
-// факта разрешения -- это отсутствие факта, а не разрешение по умолчанию.
-bool IsPermitted(ScAgentContext & context, ScAddr const & entryAddr, ScAddr const & systemAddr)
-{
-  if (!context.IsElement(entryAddr))
-    return false;
-
-  ScIterator5Ptr const policiesIt = context.CreateIterator5(
-      entryAddr,
-      ScType::ConstCommonArc,
-      ScType::Unknown,
-      ScType::ConstPermPosArc,
-      AllocationKeynodes::nrel_entry_policy);
-  while (policiesIt->Next())
+  while (entriesIt->Next())
   {
-    ScIterator5Ptr const permitsIt = context.CreateIterator5(
-        policiesIt->Get(2),
-        ScType::ConstCommonArc,
-        systemAddr,
-        ScType::ConstPermPosArc,
-        AllocationKeynodes::nrel_permits);
-    if (permitsIt->Next())
+    ScAddr const entryAddr = entriesIt->Get(0);
+    if (TargetOf(context, entryAddr, AllocationKeynodes::nrel_entry_status)
+            == AllocationKeynodes::concept_registry_status_active
+        && HasRelation(context, entryAddr, policyAddr, AllocationKeynodes::nrel_entry_policy))
       return true;
   }
   return false;
 }
 
-// Строит S_{σ,C}: перебирает реифицированные оценки применимости,
-// относящиеся к σ, и оставляет тех кандидатов, для которых выполнены
-// три проверяемых конъюнкта допустимости. valid(C, L_s) не проверяется
-// (см. заголовок агента).
-std::vector<Candidate> CollectAdmissible(ScAgentContext & context, ScAddr const & subtaskAddr, float threshold)
+ScAddr FindAdmissibleContract(
+    ScAgentContext & context,
+    ScAddr const & subtaskAddr,
+    ScAddr const & systemAddr,
+    ScAddr const & contextAddr)
 {
-  std::vector<Candidate> admissible;
+  ScIterator3Ptr const contractsIt = context.CreateIterator3(
+      AllocationKeynodes::concept_semantic_contract, ScType::ConstPermPosArc, ScType::Unknown);
+  while (contractsIt->Next())
+  {
+    ScAddr const contractAddr = contractsIt->Get(2);
+    if (TargetOf(context, contractAddr, AllocationKeynodes::nrel_contract_for_subtask) != subtaskAddr
+        || TargetOf(context, contractAddr, AllocationKeynodes::nrel_contract_for_executor) != systemAddr)
+      continue;
 
+    ScAddr const viewAddr = TargetOf(context, contractAddr, AllocationKeynodes::nrel_contract_context_view);
+    if (!context.IsElement(viewAddr)
+        || TargetOf(context, viewAddr, AllocationKeynodes::nrel_context_view_of) != contextAddr
+        || TargetOf(context, viewAddr, AllocationKeynodes::nrel_context_view_for_executor) != systemAddr)
+      continue;
+
+    ScAddr const policyAddr = TargetOf(context, contractAddr, AllocationKeynodes::nrel_contract_access_policy);
+    if (!context.IsElement(policyAddr)
+        || !HasRelation(context, policyAddr, systemAddr, AllocationKeynodes::nrel_permits))
+      continue;
+
+    if (HasActiveRegistryEntryWithPolicy(context, systemAddr, policyAddr))
+      return contractAddr;
+  }
+  return ScAddr::Empty;
+}
+
+std::vector<Candidate> CollectAdmissible(
+    ScAgentContext & context,
+    ScAddr const & subtaskAddr,
+    ScAddr const & contextAddr,
+    float threshold)
+{
+  std::vector<Candidate> candidates;
   ScIterator3Ptr const assessmentsIt = context.CreateIterator3(
       AllocationKeynodes::concept_match_assessment, ScType::ConstPermPosArc, ScType::Unknown);
   while (assessmentsIt->Next())
   {
     ScAddr const assessmentAddr = assessmentsIt->Get(2);
-    if (RoleTargetOf(context, assessmentAddr, AllocationKeynodes::rrel_subtask) != subtaskAddr)
+    if (RoleTargetOf(context, assessmentAddr, AllocationKeynodes::rrel_subtask) != subtaskAddr
+        || RoleTargetOf(context, assessmentAddr, AllocationKeynodes::rrel_context) != contextAddr)
       continue;
 
     ScAddr const systemAddr = RoleTargetOf(context, assessmentAddr, AllocationKeynodes::rrel_assignee);
     if (!context.IsElement(systemAddr))
       continue;
 
-    ScAddr const valueLinkAddr = TargetOf(context, assessmentAddr, AllocationKeynodes::nrel_match_value);
     float matchValue = 0.0f;
-    if (!context.IsElement(valueLinkAddr) || !ReadFloatLinkContent(context, valueLinkAddr, matchValue))
+    ScAddr const valueLinkAddr = TargetOf(context, assessmentAddr, AllocationKeynodes::nrel_match_value);
+    if (!context.IsElement(valueLinkAddr) || !ReadFloatLinkContent(context, valueLinkAddr, matchValue)
+        || !IsUnitInterval(matchValue) || matchValue < threshold)
       continue;
 
-    if (matchValue < threshold)
+    auto const existing = std::find_if(
+        candidates.begin(), candidates.end(), [&](Candidate const & candidate) {
+          return candidate.system == systemAddr;
+        });
+    if (existing != candidates.end())
+    {
+      if (matchValue > existing->match)
+        existing->match = matchValue;
+      continue;
+    }
+
+    if (!HasValidResources(context, systemAddr, contextAddr))
       continue;
 
-    ScAddr const entryAddr = RegistryEntryOf(context, systemAddr);
-    if (!IsAvailable(context, entryAddr) || !IsPermitted(context, entryAddr, systemAddr))
-      continue;
-
-    admissible.push_back({systemAddr, matchValue});
+    ScAddr const contractAddr = FindAdmissibleContract(context, subtaskAddr, systemAddr, contextAddr);
+    if (context.IsElement(contractAddr))
+      candidates.push_back({systemAddr, contractAddr, matchValue});
   }
-
-  return admissible;
+  return candidates;
 }
 }  // namespace
 
@@ -160,18 +215,24 @@ ScResult AgentAllocateSubtasks::DoProgram(ScAction & action)
   }
 
   float multiplicityValue = 0.0f;
-  if (!ReadFloatLinkContent(m_context, multiplicityLinkAddr, multiplicityValue) || multiplicityValue < 1.0f)
+  if (!ReadFloatLinkContent(m_context, multiplicityLinkAddr, multiplicityValue)
+      || !std::isfinite(multiplicityValue) || multiplicityValue < 1.0f
+      || std::floor(multiplicityValue) != multiplicityValue
+      || static_cast<long double>(multiplicityValue)
+          > static_cast<long double>(std::numeric_limits<size_t>::max()))
   {
-    m_logger.Error("AgentAllocateSubtasks: multiplicity k is not a number not less than 1.");
+    m_logger.Error("AgentAllocateSubtasks: multiplicity k is not a finite integer not less than 1.");
     return action.FinishWithError();
   }
   auto const multiplicity = static_cast<size_t>(multiplicityValue);
 
-  std::vector<Candidate> admissible = CollectAdmissible(m_context, subtaskAddr, threshold);
+  if (!HasCompleteContext(m_context, contextAddr))
+  {
+    m_logger.Error("AgentAllocateSubtasks: interaction context is incomplete.");
+    return action.FinishWithError();
+  }
 
-  // Шаг 2.3 листинга: k(σ) участников с наибольшими match. stable_sort,
-  // чтобы при равных значениях порядок определялся перебором базы, а не
-  // произволом алгоритма сортировки.
+  std::vector<Candidate> admissible = CollectAdmissible(m_context, subtaskAddr, contextAddr, threshold);
   std::stable_sort(
       admissible.begin(),
       admissible.end(),
@@ -181,16 +242,13 @@ ScResult AgentAllocateSubtasks::DoProgram(ScAction & action)
       });
 
   bool const allocated = admissible.size() >= multiplicity;
-
   if (allocated)
   {
     ScAddr const priorityAddr = TargetOf(m_context, subtaskAddr, AllocationKeynodes::nrel_subtask_priority);
-
     for (size_t i = 0; i < multiplicity; ++i)
     {
-      ScAddr const systemAddr = admissible[i].system;
-
-      LinkByRelation(m_context, subtaskAddr, systemAddr, AllocationKeynodes::nrel_assigned_to);
+      Candidate const & candidate = admissible[i];
+      LinkByRelation(m_context, subtaskAddr, candidate.system, AllocationKeynodes::nrel_assigned_to);
 
       ScAddr const actAddr = m_context.GenerateNode(ScType::ConstNode);
       m_context.GenerateConnector(
@@ -198,14 +256,23 @@ ScResult AgentAllocateSubtasks::DoProgram(ScAction & action)
       m_context.GenerateConnector(ScType::ConstPermPosArc, resultLevelAddr, actAddr);
 
       LinkByRole(m_context, actAddr, subtaskAddr, AllocationKeynodes::rrel_subtask);
-      LinkByRole(m_context, actAddr, systemAddr, AllocationKeynodes::rrel_assignee);
+      LinkByRole(m_context, actAddr, candidate.system, AllocationKeynodes::rrel_assignee);
       LinkByRole(m_context, actAddr, contextAddr, AllocationKeynodes::rrel_context);
       LinkByRole(m_context, actAddr, assignmentTimeAddr, AllocationKeynodes::rrel_assignment_time);
       LinkByRole(m_context, actAddr, thresholdLinkAddr, AllocationKeynodes::rrel_required_confidence);
       LinkByRole(m_context, actAddr, AllocationKeynodes::agent_task_allocator, AllocationKeynodes::rrel_initiator);
+      LinkByRelation(m_context, actAddr, candidate.contract, AllocationKeynodes::nrel_assignment_uses_contract);
 
-      // Приоритет переносится с подзадачи; при его отсутствии роль не
-      // создаётся -- значение по умолчанию не подставляется.
+      ScAddr const provenanceAddr = m_context.GenerateNode(ScType::ConstNode);
+      m_context.GenerateConnector(
+          ScType::ConstPermPosArc, AllocationKeynodes::concept_provenance_record, provenanceAddr);
+      LinkByRelation(m_context, actAddr, provenanceAddr, AllocationKeynodes::nrel_has_provenance);
+      LinkByRelation(
+          m_context,
+          provenanceAddr,
+          AllocationKeynodes::agent_task_allocator,
+          AllocationKeynodes::nrel_recorded_by_sc_agent);
+
       if (m_context.IsElement(priorityAddr))
         LinkByRole(m_context, actAddr, priorityAddr, AllocationKeynodes::rrel_priority);
     }
@@ -226,6 +293,5 @@ ScResult AgentAllocateSubtasks::DoProgram(ScAction & action)
   action.FormResult(subtaskAddr, valueLinkAddr);
   m_logger.Debug(
       "AgentAllocateSubtasks: admissible = ", admissible.size(), ", k = ", multiplicity, ", allocated = ", allocated);
-
   return action.FinishSuccessfully();
 }

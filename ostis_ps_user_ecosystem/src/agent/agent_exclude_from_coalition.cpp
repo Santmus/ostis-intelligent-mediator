@@ -16,30 +16,37 @@ ScAddr AgentExcludeFromCoalition::GetActionClass() const
 
 ScResult AgentExcludeFromCoalition::DoProgram(ScAction & action)
 {
-  auto const & [subtaskAddr, communityAddr, resultLevelAddr] = action.GetArguments<3>();
-  if (!m_context.IsElement(subtaskAddr) || !m_context.IsElement(communityAddr)
+  auto const & [subtaskAddr, systemAddr, communityAddr, resultLevelAddr] = action.GetArguments<4>();
+  if (!m_context.IsElement(subtaskAddr) || !m_context.IsElement(systemAddr) || !m_context.IsElement(communityAddr)
       || !m_context.IsElement(resultLevelAddr))
   {
-    m_logger.Error("AgentExcludeFromCoalition: action does not have all three arguments.");
+    m_logger.Error("AgentExcludeFromCoalition: action does not have all four arguments.");
     return action.FinishWithError();
   }
 
-  ScAddr const systemAddr = TargetOf(m_context, subtaskAddr, CoalitionKeynodes::nrel_assigned_to);
   ScAddr const statusAddr = TargetOf(m_context, subtaskAddr, CoalitionKeynodes::nrel_subtask_status);
-
   bool excluded = false;
-  if (m_context.IsElement(systemAddr) && statusAddr == CoalitionKeynodes::concept_subtask_status_failed)
+  if (statusAddr == CoalitionKeynodes::concept_subtask_status_failed)
   {
-    ScIterator5Ptr const membershipIt = m_context.CreateIterator5(
-        systemAddr,
+    ScIterator5Ptr const assignmentIt = m_context.CreateIterator5(
+        subtaskAddr,
         ScType::ConstCommonArc,
-        communityAddr,
+        systemAddr,
         ScType::ConstPermPosArc,
-        CoalitionKeynodes::nrel_member_of);
-    if (membershipIt->Next())
+        CoalitionKeynodes::nrel_assigned_to);
+    if (assignmentIt->Next())
     {
-      m_context.EraseElement(membershipIt->Get(1));
-      excluded = true;
+      ScIterator5Ptr const membershipIt = m_context.CreateIterator5(
+          systemAddr,
+          ScType::ConstCommonArc,
+          communityAddr,
+          ScType::ConstPermPosArc,
+          CoalitionKeynodes::nrel_member_of);
+      if (membershipIt->Next())
+      {
+        m_context.EraseElement(membershipIt->Get(1));
+        excluded = true;
+      }
     }
   }
 

@@ -1,5 +1,7 @@
 #include "agent_dispatch_ready_subtask.hpp"
 
+#include <vector>
+
 #include <sc-memory/sc_memory_headers.hpp>
 
 #include "common/float_link_io.hpp"
@@ -46,24 +48,38 @@ ScResult AgentDispatchReadySubtask::DoProgram(ScAction & action)
     return action.FinishWithError();
   }
 
-  ScAddr const assigneeAddr = TargetOf(m_context, subtaskAddr, TaskKeynodes::nrel_assigned_to);
   ScAddr const statusAddr = TargetOf(m_context, subtaskAddr, TaskKeynodes::nrel_subtask_status);
+  bool ready = statusAddr == TaskKeynodes::concept_subtask_status_proposed
+               && AllDependenciesCompleted(m_context, subtaskAddr);
 
-  bool const ready = m_context.IsElement(assigneeAddr)
-                      && statusAddr == TaskKeynodes::concept_subtask_status_proposed
-                      && AllDependenciesCompleted(m_context, subtaskAddr);
+  std::vector<ScAddr> assignees;
+  if (ready)
+  {
+    ScIterator5Ptr const assigneesIt = m_context.CreateIterator5(
+        subtaskAddr,
+        ScType::ConstCommonArc,
+        ScType::Unknown,
+        ScType::ConstPermPosArc,
+        TaskKeynodes::nrel_assigned_to);
+    while (assigneesIt->Next())
+      assignees.push_back(assigneesIt->Get(2));
+    ready = !assignees.empty();
+  }
 
   if (ready)
   {
     SetFunctionalRelationTarget(
         m_context, subtaskAddr, TaskKeynodes::nrel_subtask_status, TaskKeynodes::concept_subtask_status_in_progress);
 
-    ScAddr const actAddr = m_context.GenerateNode(ScType::ConstNode);
-    m_context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_knowledge_exchange_act, actAddr);
-    LinkByRole(m_context, actAddr, TaskKeynodes::agent_cooperative_executor, TaskKeynodes::rrel_sender);
-    LinkByRole(m_context, actAddr, assigneeAddr, TaskKeynodes::rrel_receiver);
-    LinkByRole(m_context, actAddr, TaskKeynodes::concept_act_request, TaskKeynodes::rrel_act_type);
-    LinkByRole(m_context, actAddr, subtaskAddr, TaskKeynodes::rrel_payload);
+    for (ScAddr const & assigneeAddr : assignees)
+    {
+      ScAddr const actAddr = m_context.GenerateNode(ScType::ConstNode);
+      m_context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_knowledge_exchange_act, actAddr);
+      LinkByRole(m_context, actAddr, TaskKeynodes::agent_cooperative_executor, TaskKeynodes::rrel_sender);
+      LinkByRole(m_context, actAddr, assigneeAddr, TaskKeynodes::rrel_receiver);
+      LinkByRole(m_context, actAddr, TaskKeynodes::concept_act_request, TaskKeynodes::rrel_act_type);
+      LinkByRole(m_context, actAddr, subtaskAddr, TaskKeynodes::rrel_payload);
+    }
   }
 
   ScAddr valueLinkAddr;

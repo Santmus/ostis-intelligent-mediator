@@ -111,3 +111,35 @@ TEST_F(AgentDispatchReadySubtaskTest, FinishesWithErrorOnMissingArguments)
 
   m_ctx->UnsubscribeAgent<AgentDispatchReadySubtask>();
 }
+
+TEST_F(AgentDispatchReadySubtaskTest, DispatchesToEveryAssignedExecutor)
+{
+  m_ctx->SubscribeAgent<AgentDispatchReadySubtask>();
+
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const firstSystemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const secondSystemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, subtaskAddr, firstSystemAddr, TaskKeynodes::nrel_assigned_to);
+  LinkByRelation(*m_ctx, subtaskAddr, secondSystemAddr, TaskKeynodes::nrel_assigned_to);
+  LinkByRelation(
+      *m_ctx, subtaskAddr, TaskKeynodes::concept_subtask_status_proposed, TaskKeynodes::nrel_subtask_status);
+  ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+
+  ScAction action = m_ctx->GenerateAction(TaskKeynodes::action_dispatch_ready_subtask);
+  action.SetArguments(subtaskAddr, resultLevelAddr);
+  ASSERT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  for (ScAddr const & systemAddr : {firstSystemAddr, secondSystemAddr})
+  {
+    ScIterator5Ptr const actIt = m_ctx->CreateIterator5(
+        ScType::ConstNode,
+        ScType::ConstPermPosArc,
+        systemAddr,
+        ScType::ConstPermPosArc,
+        TaskKeynodes::rrel_receiver);
+    ASSERT_TRUE(actIt->Next());
+    EXPECT_TRUE(m_ctx->CreateIterator3(actIt->Get(0), ScType::ConstPermPosArc, subtaskAddr)->Next());
+  }
+  m_ctx->UnsubscribeAgent<AgentDispatchReadySubtask>();
+}

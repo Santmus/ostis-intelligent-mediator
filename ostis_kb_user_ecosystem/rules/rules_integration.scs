@@ -96,10 +96,10 @@ rule -> rule_resolve_by_trust_weighted: ...
 // Класс действия для программной (C++) реализации rule_validate_integration
 // -- sc-агент AgentValidateIntegration
 // (ostis_ps_user_ecosystem/src/agent/agent_validate_integration.*).
-// Проверяет ровно два условия ниже; вызов rule_resolve_by_* при провале
-// не реализован -- как и активация смежных агентов у
-// AgentDetectAnomalousRequestRate, это ответственность внешнего
-// оркестратора, которого в проекте нет.
+// Проверяет полноту shape_integrated_result_complete; вызов
+// rule_resolve_by_* при провале не реализован -- это ответственность
+// внешнего оркестратора. Разрешённые конфликты сохраняются, блокирует
+// проверку только nrel_has_unresolved_conflict.
 // ---------------------------------------------------------------------
 
 action_validate_integration
@@ -116,8 +116,11 @@ rule -> rule_validate_integration: ...
     <= nrel_sc_text_translation: ...
     (*
         -> [Перед фиксацией интегрированного результата ir убедиться,
-            что: (a) ∃e. explained_by(ir, e); (b) ¬∃c. conflicts_with(ir, c).
-            Иначе вернуть управление rule_resolve_by_*.]
+            что ir ∈ IntegratedResult, существуют explanation, provenance
+            и context, а также отсутствует has_unresolved_conflict(ir, c).
+            После успеха зафиксировать validated_by и verified=passed.
+            Иначе зафиксировать verified=failed и вернуть управление
+            rule_resolve_by_*.]
            (* <- lang_ru;; *);;
     *);;
 *);;

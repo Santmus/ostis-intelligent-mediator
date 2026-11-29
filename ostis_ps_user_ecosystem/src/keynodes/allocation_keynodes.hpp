@@ -24,9 +24,8 @@ public:
   // жадной процедуры гл. 2). Все элементы ниже уже существуют в
   // онтологии; ScKeynode находит их, а не создаёт дубликаты.
 
-  // Реифицированная оценка применимости пары (σ, s) и её значение
-  // (concepts/capabilities.scs, relations/relations_execution.scs) --
-  // носитель match(σ, s | C), вычисляемого вне агента.
+  // Реифицированная оценка применимости пары (σ, s), её контекст C
+  // и значение (concepts/capabilities.scs, relations_execution.scs).
   static inline ScKeynode const concept_match_assessment{"concept_match_assessment", ScType::NodeConstClass};
   static inline ScKeynode const nrel_match_value{"nrel_match_value", ScType::ConstNodeNonRole};
 
@@ -64,17 +63,36 @@ public:
   // уровень приоритета общим для подзадачи и акта назначения.
   static inline ScKeynode const nrel_subtask_priority{"nrel_subtask_priority", ScType::ConstNodeNonRole};
 
+  static inline ScKeynode const rrel_goal_context{"rrel_goal_context", ScType::ConstNodeRole};
+  static inline ScKeynode const rrel_history_context{"rrel_history_context", ScType::ConstNodeRole};
+  static inline ScKeynode const rrel_system_context{"rrel_system_context", ScType::ConstNodeRole};
+  static inline ScKeynode const rrel_domain_context{"rrel_domain_context", ScType::ConstNodeRole};
+  static inline ScKeynode const rrel_user_situation_context{"rrel_user_situation_context", ScType::ConstNodeRole};
+
+  static inline ScKeynode const nrel_has_capability_profile{"nrel_has_capability_profile", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_resource_constraint{"nrel_resource_constraint", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_satisfied_in_context{"nrel_satisfied_in_context", ScType::ConstNodeNonRole};
+
+  static inline ScKeynode const concept_semantic_contract{"concept_semantic_contract", ScType::NodeConstClass};
+  static inline ScKeynode const nrel_contract_for_subtask{"nrel_contract_for_subtask", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_contract_for_executor{"nrel_contract_for_executor", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_contract_context_view{"nrel_contract_context_view", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_contract_access_policy{"nrel_contract_access_policy", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_context_view_of{"nrel_context_view_of", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_context_view_for_executor{
+      "nrel_context_view_for_executor", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_assignment_uses_contract{
+      "nrel_assignment_uses_contract", ScType::ConstNodeNonRole};
+  static inline ScKeynode const concept_provenance_record{"concept_provenance_record", ScType::NodeConstClass};
+  static inline ScKeynode const nrel_has_provenance{"nrel_has_provenance", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_recorded_by_sc_agent{"nrel_recorded_by_sc_agent", ScType::ConstNodeNonRole};
+
   // Инициатор акта назначения (concepts/sc_agents.scs) -- существующий
   // элемент онтологии с nrel_implements_process:
   // concept_process_allocation, то есть ровно тот, кому этот акт
-  // принадлежит по модели. Отдельная запись concept_provenance_record
-  // НЕ создаётся: акт назначения не входит в объявленный домен
-  // nrel_has_provenance (relations/relations_provenance.scs), а
-  // prov_template_assignment (axioms/axioms_provenance.scs)
-  // прямо говорит, что провенансом акта назначения служит сама его
-  // реификация. Навешивать сюда nrel_has_provenance значило бы ломать
-  // уже зафиксированный домен -- ровно то, от чего отказался §7.4
-  // аудита.
+  // принадлежит по модели. Акт дополнительно получает отдельную
+  // concept_provenance_record: concept_process_allocation входит
+  // в домен nrel_has_provenance (relations/relations_provenance.scs).
   static inline ScKeynode const agent_task_allocator{"agent_task_allocator", ScType::NodeConstClass};
 
   static inline ScKeynode const action_allocate_subtasks{"action_allocate_subtasks", ScType::NodeConstClass};

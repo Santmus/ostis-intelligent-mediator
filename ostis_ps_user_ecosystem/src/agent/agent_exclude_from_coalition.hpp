@@ -14,10 +14,12 @@
 //
 // Аргументы sc-действия action_exclude_from_coalition:
 //   1) subtask   -- проверяемая подзадача σ
-//   2) community -- проверяемая коалиция K (конкретный экземпляр
+//   2) system    -- отказавший исполнитель s; передаётся явно, поскольку
+//                   при k(σ)>1 нельзя выбирать произвольного исполнителя
+//   3) community -- проверяемая коалиция K (конкретный экземпляр
 //                   concept_community_of_intelligent_systems, не
 //                   выводится агентом сам -- см. Limitations)
-//   3) result_level -- узел, под которым размещается индикатор
+//   4) result_level -- узел, под которым размещается индикатор
 //
 // Все три условия правила проверяются буквально, а не предполагаются:
 // статус подзадачи должен быть именно concept_subtask_status_failed,
@@ -39,7 +41,7 @@
 //    какой коалиции исключать, и передать её явно; при членстве
 //    исполнителя в нескольких community одновременно это исключает
 //    ошибку "исключили не из той";
-//  - только IsElement на subtask/community/result_level, как и у
+//  - только IsElement на subtask/system/community/result_level, как и у
 //    остальных агентов модуля.
 class AgentExcludeFromCoalition : public ScActionInitiatedAgent
 {

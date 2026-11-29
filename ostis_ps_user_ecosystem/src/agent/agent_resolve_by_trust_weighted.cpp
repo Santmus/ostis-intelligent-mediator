@@ -43,10 +43,11 @@ ScAddr AgentResolveByTrustWeighted::GetActionClass() const
 
 ScResult AgentResolveByTrustWeighted::DoProgram(ScAction & action)
 {
-  auto const & [candidatesGroupAddr, conflictAddr] = action.GetArguments<2>();
-  if (!m_context.IsElement(candidatesGroupAddr) || !m_context.IsElement(conflictAddr))
+  auto const & [candidatesGroupAddr, conflictAddr, contextAddr] = action.GetArguments<3>();
+  if (!m_context.IsElement(candidatesGroupAddr) || !m_context.IsElement(conflictAddr)
+      || !m_context.IsElement(contextAddr))
   {
-    m_logger.Error("AgentResolveByTrustWeighted: action does not have both arguments.");
+    m_logger.Error("AgentResolveByTrustWeighted: action does not have all three arguments.");
     return action.FinishWithError();
   }
 
@@ -77,6 +78,20 @@ ScResult AgentResolveByTrustWeighted::DoProgram(ScAction & action)
       ScType::ConstPermPosArc, IntegrationKeynodes::concept_integrated_result, integratedResultAddr);
 
   LinkByRelation(m_context, bestResultAddr, integratedResultAddr, IntegrationKeynodes::nrel_integrated_in);
+  LinkByRelation(m_context, integratedResultAddr, bestResultAddr, IntegrationKeynodes::nrel_aggregates);
+  LinkByRelation(m_context, integratedResultAddr, bestResultAddr, IntegrationKeynodes::nrel_derived_from);
+  LinkByRelation(m_context, integratedResultAddr, contextAddr, IntegrationKeynodes::nrel_generated_in_context);
+
+  ScAddr const integratedProvenanceAddr = m_context.GenerateNode(ScType::ConstNode);
+  m_context.GenerateConnector(
+      ScType::ConstPermPosArc, IntegrationKeynodes::concept_provenance_record, integratedProvenanceAddr);
+  LinkByRelation(
+      m_context, integratedResultAddr, integratedProvenanceAddr, IntegrationKeynodes::nrel_has_provenance);
+  LinkByRelation(
+      m_context,
+      integratedProvenanceAddr,
+      IntegrationKeynodes::agent_result_integrator,
+      IntegrationKeynodes::nrel_recorded_by_sc_agent);
 
   // Выбор по доверию -- одна из стратегий разрешения конфликта, а не
   // прямое основание для nrel_resolves_conflict (см. РАСХОЖДЕНИЕ С
@@ -93,6 +108,17 @@ ScResult AgentResolveByTrustWeighted::DoProgram(ScAction & action)
   SetFunctionalRelationTarget(
       m_context, conflictAddr, IntegrationKeynodes::nrel_conflict_status,
       IntegrationKeynodes::concept_conflict_status_resolved);
+
+  ScAddr const resolutionProvenanceAddr = m_context.GenerateNode(ScType::ConstNode);
+  m_context.GenerateConnector(
+      ScType::ConstPermPosArc, IntegrationKeynodes::concept_provenance_record, resolutionProvenanceAddr);
+  LinkByRelation(
+      m_context, resolutionActAddr, resolutionProvenanceAddr, IntegrationKeynodes::nrel_has_provenance);
+  LinkByRelation(
+      m_context,
+      resolutionProvenanceAddr,
+      IntegrationKeynodes::agent_result_integrator,
+      IntegrationKeynodes::nrel_recorded_by_sc_agent);
 
   ScAddr const explanationAddr = m_context.GenerateNode(ScType::ConstNode);
   m_context.GenerateConnector(ScType::ConstPermPosArc, IntegrationKeynodes::concept_explanation, explanationAddr);

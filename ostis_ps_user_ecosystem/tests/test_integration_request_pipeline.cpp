@@ -176,9 +176,10 @@ TEST_F(IntegrationRequestPipelineTest, ValidatesUpdatesAggregatesAndResolvesConf
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, candidatesGroupAddr, resultFromSystemAddr);
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, candidatesGroupAddr, resultFromCompetitorAddr);
   ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction resolveAction = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
-  resolveAction.SetArguments(candidatesGroupAddr, conflictAddr);
+  resolveAction.SetArguments(candidatesGroupAddr, conflictAddr, contextAddr);
   ASSERT_TRUE(resolveAction.InitiateAndWait(2000));
   ASSERT_TRUE(resolveAction.IsFinishedSuccessfully());
 
@@ -357,17 +358,26 @@ TEST_F(IntegrationRequestPipelineTest, RecordsStateTransitionsAroundIntegrationV
   ScAddr const aggregateStateAddr = TargetOf(*m_ctx, requestAddr, LifecycleKeynodes::nrel_has_state);
   ASSERT_TRUE(m_ctx->IsElement(aggregateStateAddr));
 
-  // --- Шаг 4: результат интегрирован и объяснён, конфликтов нет --
-  //     rule_validate_integration подтверждает валидность (типизация
-  //     concept_integrated_result агентом не проверяется, см.
-  //     agent_validate_integration.hpp). ---
+  // --- Шаг 4: полный результат проходит верификацию посредником. ---
   ScAddr const integratedResultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, IntegrationKeynodes::concept_integrated_result, integratedResultAddr);
   ScAddr const explanationAddr = m_ctx->GenerateNode(ScType::ConstNode);
   LinkByRelation(*m_ctx, integratedResultAddr, explanationAddr, IntegrationKeynodes::nrel_explained_by);
+  LinkByRelation(
+      *m_ctx, integratedResultAddr, contextAddr, IntegrationKeynodes::nrel_generated_in_context);
+  LinkByRelation(
+      *m_ctx,
+      integratedResultAddr,
+      m_ctx->GenerateNode(ScType::ConstNode),
+      IntegrationKeynodes::nrel_has_provenance);
+  ScAddr const mediatorAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, IntegrationKeynodes::concept_intelligent_mediator, mediatorAddr);
   ScAddr const validationLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction validateIntegrationAction = m_ctx->GenerateAction(IntegrationKeynodes::action_validate_integration);
-  validateIntegrationAction.SetArguments(integratedResultAddr, validationLevelAddr);
+  validateIntegrationAction.SetArguments(integratedResultAddr, validationLevelAddr, mediatorAddr);
   ASSERT_TRUE(validateIntegrationAction.InitiateAndWait(2000));
   ASSERT_TRUE(validateIntegrationAction.IsFinishedSuccessfully());
   EXPECT_NEAR(ReadValueLinkContent(*m_ctx, validationLevelAddr), 1.0f, 0.0001f);

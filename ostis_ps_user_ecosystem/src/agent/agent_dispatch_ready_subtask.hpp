@@ -8,7 +8,7 @@
 //      AND forall sigma'. depends_on(sigma, sigma')
 //                          -> subtask_status(sigma', completed)
 //   THEN subtask_status(sigma) := in_progress;
-//        отправить sigma системе s через concept_act_request
+//        отправить sigma каждой назначенной системе через concept_act_request
 //
 // В отличие от предыдущих агентов, здесь не нужно передавать
 // исполнителя s, статусы зависимостей и т.д. отдельными аргументами --

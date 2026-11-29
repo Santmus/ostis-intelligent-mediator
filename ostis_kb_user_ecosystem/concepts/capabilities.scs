@@ -335,8 +335,8 @@ definition -> definition_match_assessment: ...
     <= nrel_sc_text_translation: ...
     (*
         -> [Оценка применимости — реифицированная тройка
-            ⟨σ, s, match(σ, s | C)⟩ с ролями rrel_subtask и
-            rrel_assignee и связью nrel_match_value. Оценка относится
+            ⟨σ, s, match(σ, s | C)⟩ с ролями rrel_subtask, rrel_assignee
+            и rrel_context и связью nrel_match_value. Оценка относится
             к конкретным контексту и весам. База хранит значение как
             факт с основанием: программное вычисление всей взвешенной
             суммы без задания свободных компонент не постулируется.]

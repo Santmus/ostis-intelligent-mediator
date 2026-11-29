@@ -16,6 +16,15 @@ void LinkByRelation(ScAgentContext & ctx, ScAddr const & src, ScAddr const & trg
   ctx.GenerateConnector(ScType::ConstPermPosArc, relationAddr, arcAddr);
 }
 
+ScAddr TargetOf(ScAgentContext & ctx, ScAddr const & src, ScAddr const & relationAddr)
+{
+  ScIterator5Ptr const it5 =
+      ctx.CreateIterator5(src, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, relationAddr);
+  if (it5->Next())
+    return it5->Get(2);
+  return ScAddr::Empty;
+}
+
 // Создаёт результат, произведённый системой с заданным уровнем доверия.
 ScAddr MakeResultWithTrust(ScAgentContext & ctx, float trustValue)
 {
@@ -50,9 +59,10 @@ TEST_F(AgentResolveByTrustWeightedTest, PicksResultFromHighestTrustSystem)
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, resultMid);
 
   ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
-  action.SetArguments(groupAddr, conflictAddr);
+  action.SetArguments(groupAddr, conflictAddr, contextAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedSuccessfully());
 
@@ -120,6 +130,12 @@ TEST_F(AgentResolveByTrustWeightedTest, PicksResultFromHighestTrustSystem)
       IntegrationKeynodes::nrel_explained_by);
   EXPECT_TRUE(explainedByIt->Next());
 
+  EXPECT_EQ(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_generated_in_context), contextAddr);
+  EXPECT_EQ(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_derived_from), resultBest);
+  EXPECT_EQ(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_aggregates), resultBest);
+  EXPECT_TRUE(m_ctx->IsElement(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_has_provenance)));
+  EXPECT_TRUE(m_ctx->IsElement(TargetOf(*m_ctx, resolutionActAddr, IntegrationKeynodes::nrel_has_provenance)));
+
   m_ctx->UnsubscribeAgent<AgentResolveByTrustWeighted>();
 }
 
@@ -137,9 +153,10 @@ TEST_F(AgentResolveByTrustWeightedTest, TreatsCandidateWithoutTrustChainAsZero)
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, resultWithTrust);
 
   ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
-  action.SetArguments(groupAddr, conflictAddr);
+  action.SetArguments(groupAddr, conflictAddr, contextAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedSuccessfully());
 
@@ -158,9 +175,10 @@ TEST_F(AgentResolveByTrustWeightedTest, FinishesWithErrorOnEmptyCandidatesGroup)
 
   ScAddr const groupAddr = m_ctx->GenerateNode(ScType::ConstNode);  // без кандидатов
   ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
-  action.SetArguments(groupAddr, conflictAddr);
+  action.SetArguments(groupAddr, conflictAddr, contextAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedWithError());
 

@@ -22,16 +22,21 @@ void NotifyDependent(ScAgentContext & context, ScAddr const & dependentAddr, ScA
 {
   LinkByRelation(context, resultAddr, dependentAddr, TaskKeynodes::nrel_is_input_for);
 
-  ScAddr const assigneeAddr = TargetOf(context, dependentAddr, TaskKeynodes::nrel_assigned_to);
-  if (!context.IsElement(assigneeAddr))
-    return;
-
-  ScAddr const actAddr = context.GenerateNode(ScType::ConstNode);
-  context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_knowledge_exchange_act, actAddr);
-  LinkByRole(context, actAddr, TaskKeynodes::agent_cooperative_executor, TaskKeynodes::rrel_sender);
-  LinkByRole(context, actAddr, assigneeAddr, TaskKeynodes::rrel_receiver);
-  LinkByRole(context, actAddr, TaskKeynodes::concept_act_inform, TaskKeynodes::rrel_act_type);
-  LinkByRole(context, actAddr, resultAddr, TaskKeynodes::rrel_payload);
+  ScIterator5Ptr const assigneesIt = context.CreateIterator5(
+      dependentAddr,
+      ScType::ConstCommonArc,
+      ScType::Unknown,
+      ScType::ConstPermPosArc,
+      TaskKeynodes::nrel_assigned_to);
+  while (assigneesIt->Next())
+  {
+    ScAddr const actAddr = context.GenerateNode(ScType::ConstNode);
+    context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_knowledge_exchange_act, actAddr);
+    LinkByRole(context, actAddr, TaskKeynodes::agent_cooperative_executor, TaskKeynodes::rrel_sender);
+    LinkByRole(context, actAddr, assigneesIt->Get(2), TaskKeynodes::rrel_receiver);
+    LinkByRole(context, actAddr, TaskKeynodes::concept_act_inform, TaskKeynodes::rrel_act_type);
+    LinkByRole(context, actAddr, resultAddr, TaskKeynodes::rrel_payload);
+  }
 }
 }  // namespace
 

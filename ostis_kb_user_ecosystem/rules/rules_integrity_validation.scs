@@ -169,7 +169,9 @@ rule -> rule_validate_integrated_result_shape: ...
 // отдельного анализа concept_result_conflict; овеществление статуса
 // конфликта отношением nrel_has_unresolved_conflict сводит проверку
 // к подсчёту дуг, доступному существующему агенту.
-// На момент правки в C++ вызывается только проверка nrel_explained_by.
+// AgentValidateIntegration проверяет тип, explanation, provenance, context
+// и отсутствие nrel_has_unresolved_conflict. После успеха агент создаёт
+// nrel_validated_by/nrel_verifies и фиксирует nrel_verified=passed.
 
 // ---------------------------------------------------------------------
 // Shape: каждая ИС имеет capability_profile.

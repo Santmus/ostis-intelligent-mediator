@@ -3,43 +3,29 @@
 #include <sc-memory/sc_memory_headers.hpp>
 
 #include "common/float_link_io.hpp"
+#include "common/relation_io.hpp"
 #include "keynodes/integration_keynodes.hpp"
 
+using trust_utils::LinkByRelation;
+using trust_utils::SetFunctionalRelationTarget;
 using trust_utils::WriteFloatLinkContent;
 
 namespace
 {
-bool HasExplanation(ScAgentContext & context, ScAddr const & integratedResultAddr)
+bool HasRelation(
+    ScAgentContext & context,
+    ScAddr const & sourceAddr,
+    ScAddr const & relationAddr)
 {
   ScIterator5Ptr const it5 = context.CreateIterator5(
-      integratedResultAddr,
-      ScType::ConstCommonArc,
-      ScType::Unknown,
-      ScType::ConstPermPosArc,
-      IntegrationKeynodes::nrel_explained_by);
+      sourceAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, relationAddr);
   return it5->Next();
 }
 
-// nrel_conflicts_with объявлено симметричным, но в существующих сценариях
-// KB не всегда продублировано в обе стороны -- проверяем оба направления.
-bool HasConflict(ScAgentContext & context, ScAddr const & integratedResultAddr)
+bool IsIntegratedResult(ScAgentContext & context, ScAddr const & resultAddr)
 {
-  ScIterator5Ptr const outIt = context.CreateIterator5(
-      integratedResultAddr,
-      ScType::ConstCommonArc,
-      ScType::Unknown,
-      ScType::ConstPermPosArc,
-      IntegrationKeynodes::nrel_conflicts_with);
-  if (outIt->Next())
-    return true;
-
-  ScIterator5Ptr const inIt = context.CreateIterator5(
-      ScType::Unknown,
-      ScType::ConstCommonArc,
-      integratedResultAddr,
-      ScType::ConstPermPosArc,
-      IntegrationKeynodes::nrel_conflicts_with);
-  return inIt->Next();
+  return context.CheckConnector(
+      IntegrationKeynodes::concept_integrated_result, resultAddr, ScType::ConstPermPosArc);
 }
 }  // namespace
 
@@ -50,14 +36,40 @@ ScAddr AgentValidateIntegration::GetActionClass() const
 
 ScResult AgentValidateIntegration::DoProgram(ScAction & action)
 {
-  auto const & [integratedResultAddr, resultLevelAddr] = action.GetArguments<2>();
-  if (!m_context.IsElement(integratedResultAddr) || !m_context.IsElement(resultLevelAddr))
+  auto const & [integratedResultAddr, resultLevelAddr, mediatorAddr] = action.GetArguments<3>();
+  if (!m_context.IsElement(integratedResultAddr) || !m_context.IsElement(resultLevelAddr)
+      || !m_context.IsElement(mediatorAddr))
   {
-    m_logger.Error("AgentValidateIntegration: action does not have both arguments.");
+    m_logger.Error("AgentValidateIntegration: action does not have all three arguments.");
     return action.FinishWithError();
   }
 
-  bool const valid = HasExplanation(m_context, integratedResultAddr) && !HasConflict(m_context, integratedResultAddr);
+  if (!m_context.CheckConnector(
+          IntegrationKeynodes::concept_intelligent_mediator, mediatorAddr, ScType::ConstPermPosArc))
+  {
+    m_logger.Error("AgentValidateIntegration: mediator argument is not an intelligent mediator.");
+    return action.FinishWithError();
+  }
+
+  bool const valid = IsIntegratedResult(m_context, integratedResultAddr)
+                     && HasRelation(m_context, integratedResultAddr, IntegrationKeynodes::nrel_explained_by)
+                     && HasRelation(m_context, integratedResultAddr, IntegrationKeynodes::nrel_has_provenance)
+                     && HasRelation(m_context, integratedResultAddr, IntegrationKeynodes::nrel_generated_in_context)
+                     && !HasRelation(
+                         m_context, integratedResultAddr, IntegrationKeynodes::nrel_has_unresolved_conflict);
+
+  SetFunctionalRelationTarget(
+      m_context,
+      integratedResultAddr,
+      IntegrationKeynodes::nrel_verified,
+      valid ? IntegrationKeynodes::concept_verification_passed
+            : IntegrationKeynodes::concept_verification_failed);
+
+  if (valid)
+  {
+    LinkByRelation(m_context, integratedResultAddr, mediatorAddr, IntegrationKeynodes::nrel_validated_by);
+    LinkByRelation(m_context, mediatorAddr, integratedResultAddr, IntegrationKeynodes::nrel_verifies);
+  }
 
   ScAddr valueLinkAddr;
   ScIterator3Ptr const it3 =
@@ -73,6 +85,5 @@ ScResult AgentValidateIntegration::DoProgram(ScAction & action)
 
   action.FormResult(integratedResultAddr, valueLinkAddr);
   m_logger.Debug("AgentValidateIntegration: valid = ", valid);
-
   return action.FinishSuccessfully();
 }

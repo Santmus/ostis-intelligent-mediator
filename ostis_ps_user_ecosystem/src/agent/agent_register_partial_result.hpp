@@ -9,12 +9,14 @@
 //   При получении частичного результата r от системы s по подзадаче σ,
 //   если s -- назначенный исполнитель σ и σ уже in_progress:
 //     создать concept_partial_result(r), concept_processing_result(r),
-//     produces(s, r), caused_by_subtask(r, σ), generated_in_context(r, C);
+//     produces(s, r), produced_by(r, s), obtained_from(r, s),
+//     caused_by_subtask(r, σ), generated_in_context(r, C);
 //     создать акт исполнения a (concept_execution_act, успешный),
 //     executes(a, σ); создать запись аудита υ (concept_audit_record,
 //     подтип _execution), recorded_in(a, υ); generated_by(r, a);
 //     снабдить провенансной записью и r, и υ (has_provenance);
-//     затем установить subtask_status(σ, completed).
+//     установить subtask_status(σ, completed), когда результаты получены
+//     от всех назначенных исполнителей.
 //   Иначе -- FinishWithError: подзадача остаётся в прежнем статусе.
 //
 // В отличие от AgentDispatchReadySubtask, здесь нет условия готовности

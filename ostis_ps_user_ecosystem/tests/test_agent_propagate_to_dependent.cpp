@@ -178,3 +178,37 @@ TEST_F(AgentPropagateToDependentTest, FinishesWithErrorOnMissingArguments)
 
   m_ctx->UnsubscribeAgent<AgentPropagateToDependent>();
 }
+
+TEST_F(AgentPropagateToDependentTest, NotifiesEveryExecutorOfDependentSubtask)
+{
+  m_ctx->SubscribeAgent<AgentPropagateToDependent>();
+
+  ScAddr const resultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, subtaskAddr, TaskKeynodes::concept_subtask_status_completed, TaskKeynodes::nrel_subtask_status);
+  ScAddr const dependentAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, dependentAddr, subtaskAddr, TaskKeynodes::nrel_subtask_depends_on);
+  ScAddr const firstExecutorAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const secondExecutorAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, dependentAddr, firstExecutorAddr, TaskKeynodes::nrel_assigned_to);
+  LinkByRelation(*m_ctx, dependentAddr, secondExecutorAddr, TaskKeynodes::nrel_assigned_to);
+  ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+
+  ScAction action = m_ctx->GenerateAction(TaskKeynodes::action_propagate_to_dependent);
+  action.SetArguments(resultAddr, subtaskAddr, resultLevelAddr);
+  ASSERT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  for (ScAddr const & executorAddr : {firstExecutorAddr, secondExecutorAddr})
+  {
+    ScIterator5Ptr const actIt = m_ctx->CreateIterator5(
+        ScType::ConstNode,
+        ScType::ConstPermPosArc,
+        executorAddr,
+        ScType::ConstPermPosArc,
+        TaskKeynodes::rrel_receiver);
+    ASSERT_TRUE(actIt->Next());
+    EXPECT_TRUE(m_ctx->CreateIterator3(actIt->Get(0), ScType::ConstPermPosArc, resultAddr)->Next());
+  }
+  m_ctx->UnsubscribeAgent<AgentPropagateToDependent>();
+}

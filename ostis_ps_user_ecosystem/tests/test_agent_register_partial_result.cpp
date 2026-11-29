@@ -151,3 +151,39 @@ TEST_F(AgentRegisterPartialResultTest, FinishesWithErrorOnMissingArguments)
 
   m_ctx->UnsubscribeAgent<AgentRegisterPartialResult>();
 }
+
+TEST_F(AgentRegisterPartialResultTest, AcceptsEveryAssigneeAndCompletesAfterAllResults)
+{
+  m_ctx->SubscribeAgent<AgentRegisterPartialResult>();
+
+  ScAddr const firstSystemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const secondSystemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, subtaskAddr, firstSystemAddr, TaskKeynodes::nrel_assigned_to);
+  LinkByRelation(*m_ctx, subtaskAddr, secondSystemAddr, TaskKeynodes::nrel_assigned_to);
+  LinkByRelation(
+      *m_ctx, subtaskAddr, TaskKeynodes::concept_subtask_status_in_progress, TaskKeynodes::nrel_subtask_status);
+
+  ScAddr const firstResultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction firstAction = m_ctx->GenerateAction(TaskKeynodes::action_register_partial_result);
+  firstAction.SetArguments(firstSystemAddr, firstResultAddr, subtaskAddr, contextAddr);
+  ASSERT_TRUE(firstAction.InitiateAndWait(2000));
+  ASSERT_TRUE(firstAction.IsFinishedSuccessfully());
+  EXPECT_EQ(
+      TargetOf(*m_ctx, subtaskAddr, TaskKeynodes::nrel_subtask_status),
+      TaskKeynodes::concept_subtask_status_in_progress);
+  EXPECT_EQ(TargetOf(*m_ctx, firstResultAddr, TaskKeynodes::nrel_obtained_from), firstSystemAddr);
+
+  ScAddr const secondResultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction secondAction = m_ctx->GenerateAction(TaskKeynodes::action_register_partial_result);
+  secondAction.SetArguments(secondSystemAddr, secondResultAddr, subtaskAddr, contextAddr);
+  ASSERT_TRUE(secondAction.InitiateAndWait(2000));
+  ASSERT_TRUE(secondAction.IsFinishedSuccessfully());
+  EXPECT_EQ(TargetOf(*m_ctx, secondResultAddr, TaskKeynodes::nrel_produced_by), secondSystemAddr);
+  EXPECT_EQ(
+      TargetOf(*m_ctx, subtaskAddr, TaskKeynodes::nrel_subtask_status),
+      TaskKeynodes::concept_subtask_status_completed);
+
+  m_ctx->UnsubscribeAgent<AgentRegisterPartialResult>();
+}

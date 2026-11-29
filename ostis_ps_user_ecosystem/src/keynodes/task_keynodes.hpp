@@ -33,6 +33,8 @@ public:
   // функциональные отношения (у результата/подзадачи может быть
   // несколько дуг каждого).
   static inline ScKeynode const nrel_produces{"nrel_produces", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_produced_by{"nrel_produced_by", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_obtained_from{"nrel_obtained_from", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_caused_by_subtask{"nrel_caused_by_subtask", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_generated_in_context{"nrel_generated_in_context", ScType::ConstNodeNonRole};
 

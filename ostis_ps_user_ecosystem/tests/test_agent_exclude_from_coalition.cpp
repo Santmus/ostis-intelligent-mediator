@@ -50,7 +50,7 @@ TEST_F(AgentExcludeFromCoalitionTest, ExcludesSystemWhenAllConditionsHold)
   ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(CoalitionKeynodes::action_exclude_from_coalition);
-  action.SetArguments(subtaskAddr, communityAddr, resultLevelAddr);
+  action.SetArguments(subtaskAddr, systemAddr, communityAddr, resultLevelAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedSuccessfully());
 
@@ -79,7 +79,7 @@ TEST_F(AgentExcludeFromCoalitionTest, DoesNotExcludeWhenSubtaskNotFailed)
   ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(CoalitionKeynodes::action_exclude_from_coalition);
-  action.SetArguments(subtaskAddr, communityAddr, resultLevelAddr);
+  action.SetArguments(subtaskAddr, systemAddr, communityAddr, resultLevelAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedSuccessfully());
 
@@ -109,7 +109,7 @@ TEST_F(AgentExcludeFromCoalitionTest, DoesNotExcludeWhenNotMemberOfGivenCommunit
   ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(CoalitionKeynodes::action_exclude_from_coalition);
-  action.SetArguments(subtaskAddr, unrelatedCommunityAddr, resultLevelAddr);
+  action.SetArguments(subtaskAddr, systemAddr, unrelatedCommunityAddr, resultLevelAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedSuccessfully());
 
@@ -130,5 +130,31 @@ TEST_F(AgentExcludeFromCoalitionTest, FinishesWithErrorOnMissingArguments)
   EXPECT_TRUE(action.InitiateAndWait(2000));
   EXPECT_TRUE(action.IsFinishedWithError());
 
+  m_ctx->UnsubscribeAgent<AgentExcludeFromCoalition>();
+}
+
+TEST_F(AgentExcludeFromCoalitionTest, ExcludesOnlyExplicitlyFailedExecutor)
+{
+  m_ctx->SubscribeAgent<AgentExcludeFromCoalition>();
+
+  ScAddr const failedSystemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const otherSystemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const communityAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, failedSystemAddr, communityAddr, CoalitionKeynodes::nrel_member_of);
+  LinkByRelation(*m_ctx, otherSystemAddr, communityAddr, CoalitionKeynodes::nrel_member_of);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, subtaskAddr, failedSystemAddr, CoalitionKeynodes::nrel_assigned_to);
+  LinkByRelation(*m_ctx, subtaskAddr, otherSystemAddr, CoalitionKeynodes::nrel_assigned_to);
+  LinkByRelation(
+      *m_ctx, subtaskAddr, CoalitionKeynodes::concept_subtask_status_failed, CoalitionKeynodes::nrel_subtask_status);
+  ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+
+  ScAction action = m_ctx->GenerateAction(CoalitionKeynodes::action_exclude_from_coalition);
+  action.SetArguments(subtaskAddr, failedSystemAddr, communityAddr, resultLevelAddr);
+  ASSERT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  EXPECT_FALSE(IsMember(*m_ctx, failedSystemAddr, communityAddr));
+  EXPECT_TRUE(IsMember(*m_ctx, otherSystemAddr, communityAddr));
   m_ctx->UnsubscribeAgent<AgentExcludeFromCoalition>();
 }

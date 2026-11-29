@@ -23,8 +23,23 @@ public:
   static inline ScKeynode const nrel_conflict_status{"nrel_conflict_status", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_explained_by{"nrel_explained_by", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_conflicts_with{"nrel_conflicts_with", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_has_unresolved_conflict{
+      "nrel_has_unresolved_conflict", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_generated_in_context{"nrel_generated_in_context", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_has_provenance{"nrel_has_provenance", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_recorded_by_sc_agent{"nrel_recorded_by_sc_agent", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_derived_from{"nrel_derived_from", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_aggregates{"nrel_aggregates", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_validated_by{"nrel_validated_by", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_verifies{"nrel_verifies", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_verified{"nrel_verified", ScType::ConstNodeNonRole};
 
   static inline ScKeynode const concept_integrated_result{"concept_integrated_result", ScType::NodeConstClass};
+  static inline ScKeynode const concept_provenance_record{"concept_provenance_record", ScType::NodeConstClass};
+  static inline ScKeynode const concept_intelligent_mediator{"concept_intelligent_mediator", ScType::NodeConstClass};
+  static inline ScKeynode const concept_verification_passed{"concept_verification_passed", ScType::NodeConstClass};
+  static inline ScKeynode const concept_verification_failed{"concept_verification_failed", ScType::NodeConstClass};
+  static inline ScKeynode const agent_result_integrator{"agent_result_integrator", ScType::NodeConstClass};
   static inline ScKeynode const concept_conflict_resolution_act{
       "concept_conflict_resolution_act", ScType::NodeConstClass};
   static inline ScKeynode const concept_resolution_by_trust_weighting{

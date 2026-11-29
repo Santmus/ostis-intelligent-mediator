@@ -9,6 +9,52 @@ using trust_utils::LinkByRelation;
 using trust_utils::SetFunctionalRelationTarget;
 using trust_utils::TargetOf;
 
+namespace
+{
+bool HasRelation(
+    ScAgentContext & context,
+    ScAddr const & sourceAddr,
+    ScAddr const & targetAddr,
+    ScAddr const & relationAddr)
+{
+  ScIterator5Ptr const it5 = context.CreateIterator5(
+      sourceAddr, ScType::ConstCommonArc, targetAddr, ScType::ConstPermPosArc, relationAddr);
+  return it5->Next();
+}
+
+bool HasResultFrom(ScAgentContext & context, ScAddr const & subtaskAddr, ScAddr const & systemAddr)
+{
+  ScIterator5Ptr const resultsIt = context.CreateIterator5(
+      ScType::Unknown,
+      ScType::ConstCommonArc,
+      systemAddr,
+      ScType::ConstPermPosArc,
+      TaskKeynodes::nrel_produced_by);
+  while (resultsIt->Next())
+  {
+    if (HasRelation(context, resultsIt->Get(0), subtaskAddr, TaskKeynodes::nrel_caused_by_subtask))
+      return true;
+  }
+  return false;
+}
+
+bool AllAssigneesReported(ScAgentContext & context, ScAddr const & subtaskAddr)
+{
+  ScIterator5Ptr const assigneesIt = context.CreateIterator5(
+      subtaskAddr,
+      ScType::ConstCommonArc,
+      ScType::Unknown,
+      ScType::ConstPermPosArc,
+      TaskKeynodes::nrel_assigned_to);
+  while (assigneesIt->Next())
+  {
+    if (!HasResultFrom(context, subtaskAddr, assigneesIt->Get(2)))
+      return false;
+  }
+  return true;
+}
+}  // namespace
+
 ScAddr AgentRegisterPartialResult::GetActionClass() const
 {
   return TaskKeynodes::action_register_partial_result;
@@ -24,10 +70,9 @@ ScResult AgentRegisterPartialResult::DoProgram(ScAction & action)
     return action.FinishWithError();
   }
 
-  ScAddr const assigneeAddr = TargetOf(m_context, subtaskAddr, TaskKeynodes::nrel_assigned_to);
-  if (assigneeAddr != systemAddr)
+  if (!HasRelation(m_context, subtaskAddr, systemAddr, TaskKeynodes::nrel_assigned_to))
   {
-    m_logger.Error("AgentRegisterPartialResult: system is not the assigned executor of the subtask.");
+    m_logger.Error("AgentRegisterPartialResult: system is not an assigned executor of the subtask.");
     return action.FinishWithError();
   }
 
@@ -42,13 +87,11 @@ ScResult AgentRegisterPartialResult::DoProgram(ScAction & action)
   m_context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_processing_result, resultAddr);
 
   LinkByRelation(m_context, systemAddr, resultAddr, TaskKeynodes::nrel_produces);
+  LinkByRelation(m_context, resultAddr, systemAddr, TaskKeynodes::nrel_produced_by);
+  LinkByRelation(m_context, resultAddr, systemAddr, TaskKeynodes::nrel_obtained_from);
   LinkByRelation(m_context, resultAddr, subtaskAddr, TaskKeynodes::nrel_caused_by_subtask);
   LinkByRelation(m_context, resultAddr, contextAddr, TaskKeynodes::nrel_generated_in_context);
 
-  // Акт исполнения и запись аудита (concepts/execution_acts.scs):
-  // результат не считается зарегистрированным без обоих --
-  // generated_by/recorded_in/has_provenance функциональны и всюду
-  // определены (affirmation_execution_act_obligations).
   ScAddr const executionActAddr = m_context.GenerateNode(ScType::ConstNode);
   m_context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_execution_act, executionActAddr);
   m_context.GenerateConnector(
@@ -60,7 +103,6 @@ ScResult AgentRegisterPartialResult::DoProgram(ScAction & action)
   m_context.GenerateConnector(
       ScType::ConstPermPosArc, TaskKeynodes::concept_audit_record_execution, auditRecordAddr);
   LinkByRelation(m_context, executionActAddr, auditRecordAddr, TaskKeynodes::nrel_recorded_in);
-
   LinkByRelation(m_context, resultAddr, executionActAddr, TaskKeynodes::nrel_generated_by);
 
   ScAddr const resultProvenanceAddr = m_context.GenerateNode(ScType::ConstNode);
@@ -79,11 +121,13 @@ ScResult AgentRegisterPartialResult::DoProgram(ScAction & action)
       m_context, auditProvenanceAddr, TaskKeynodes::agent_cooperative_executor,
       TaskKeynodes::nrel_recorded_by_sc_agent);
 
-  SetFunctionalRelationTarget(
-      m_context, subtaskAddr, TaskKeynodes::nrel_subtask_status, TaskKeynodes::concept_subtask_status_completed);
+  if (AllAssigneesReported(m_context, subtaskAddr))
+  {
+    SetFunctionalRelationTarget(
+        m_context, subtaskAddr, TaskKeynodes::nrel_subtask_status, TaskKeynodes::concept_subtask_status_completed);
+  }
 
   action.FormResult(resultAddr, subtaskAddr, executionActAddr, auditRecordAddr);
-  m_logger.Debug("AgentRegisterPartialResult: registered partial result and completed subtask.");
-
+  m_logger.Debug("AgentRegisterPartialResult: registered partial result.");
   return action.FinishSuccessfully();
 }

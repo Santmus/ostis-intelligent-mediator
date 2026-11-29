@@ -9,9 +9,9 @@
 // коммуникации):
 //   Для каждой подзадачи σ' такой, что depends_on(σ', σ) и
 //   subtask_status(σ, completed), сделать частичный результат r
-//   входом σ' через is_input_for(r, σ'); если σ' уже назначена
-//   исполнителю s', дополнительно уведомить s' knowledge exchange
-//   act'ом с rrel_payload(r).
+//   входом σ' через is_input_for(r, σ'); каждому уже назначенному
+//   исполнителю σ' дополнительно отправляется knowledge exchange
+//   act с rrel_payload(r).
 //
 // nrel_subtask_depends_on хранится как σ -[depends_on]-> σ'
 // (см. AllDependenciesCompleted в agent_dispatch_ready_subtask.cpp),
