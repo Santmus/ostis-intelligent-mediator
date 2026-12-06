@@ -900,6 +900,8 @@ sc_agent_of_record_state_transition
 	.._action _-> rrel_2:: .._parameter_2;;
 	.._action _-> rrel_3:: .._parameter_3;;
 	.._action _-> rrel_4:: .._parameter_4;;
+	.._action _-> rrel_5:: .._parameter_5;;
+	.._action _-> rrel_6:: .._parameter_6;;
 *];;
 
 ..sc_agent_of_record_state_transition_result
@@ -912,6 +914,8 @@ sc_agent_of_record_state_transition
 	.._action _-> rrel_2:: .._parameter_2;;
 	.._action _-> rrel_3:: .._parameter_3;;
 	.._action _-> rrel_4:: .._parameter_4;;
+	.._action _-> rrel_5:: .._parameter_5;;
+	.._action _-> rrel_6:: .._parameter_6;;
 *];;
 
 sc_agent_of_register_partial_result

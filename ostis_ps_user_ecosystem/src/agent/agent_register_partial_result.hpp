@@ -11,6 +11,7 @@
 //     создать concept_partial_result(r), concept_processing_result(r),
 //     produces(s, r), produced_by(r, s), obtained_from(r, s),
 //     caused_by_subtask(r, σ), generated_in_context(r, C);
+//     derived_from(r, q) для каждого q, decomposed_into(q, σ);
 //     создать акт исполнения a (concept_execution_act, успешный),
 //     executes(a, σ); создать запись аудита υ (concept_audit_record,
 //     подтип _execution), recorded_in(a, υ); generated_by(r, a);

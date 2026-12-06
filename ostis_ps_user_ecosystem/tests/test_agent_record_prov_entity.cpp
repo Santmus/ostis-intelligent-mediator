@@ -44,13 +44,20 @@ TEST_F(AgentRecordProvEntityTest, RecordsEntityWithGeneratedByAndAttributedTo)
   m_ctx->UnsubscribeAgent<AgentRecordProvEntity>();
 }
 
-// has_provenance функционально: повторный вызов на том же result
-// заменяет старую цель новой сущностью, а не добавляет вторую дугу.
-TEST_F(AgentRecordProvEntityTest, ReplacesExistingProvenanceTargetFunctionally)
+// Существующая общая провенансная запись дополняется до PROV Entity и
+// сохраняется при повторном вызове: прежний след не перезаписывается.
+TEST_F(AgentRecordProvEntityTest, PreservesAndEnrichesExistingProvenanceRecord)
 {
   m_ctx->SubscribeAgent<AgentRecordProvEntity>();
 
   ScAddr const resultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const existingRecordAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, ProvenanceKeynodes::concept_provenance_record, existingRecordAddr);
+  ScAddr const existingArcAddr = m_ctx->GenerateConnector(ScType::ConstCommonArc, resultAddr, existingRecordAddr);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, ProvenanceKeynodes::nrel_has_provenance, existingArcAddr);
+
   ScAddr const activityAddr1 = m_ctx->GenerateNode(ScType::ConstNode);
   ScAddr const agentAddr1 = m_ctx->GenerateNode(ScType::ConstNode);
   ScAddr const activityAddr2 = m_ctx->GenerateNode(ScType::ConstNode);
@@ -70,9 +77,28 @@ TEST_F(AgentRecordProvEntityTest, ReplacesExistingProvenanceTargetFunctionally)
       resultAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
       ProvenanceKeynodes::nrel_has_provenance);
   ASSERT_TRUE(it5->Next());
-  ScAddr const secondEntityAddr = it5->Get(2);
-  EXPECT_FALSE(it5->Next());  // ровно одна цель
-  EXPECT_EQ(TargetOf(*m_ctx, secondEntityAddr, ProvenanceKeynodes::nrel_prov_was_generated_by), activityAddr2);
+  EXPECT_EQ(it5->Get(2), existingRecordAddr);
+  EXPECT_FALSE(it5->Next());
+  EXPECT_TRUE(m_ctx->CheckConnector(
+      ProvenanceKeynodes::concept_prov_entity, existingRecordAddr, ScType::ConstPermPosArc));
+  EXPECT_TRUE(m_ctx->CheckConnector(
+      ProvenanceKeynodes::concept_provenance_record, existingRecordAddr, ScType::ConstPermPosArc));
+
+  ScIterator5Ptr const activitiesIt = m_ctx->CreateIterator5(
+      existingRecordAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
+      ProvenanceKeynodes::nrel_prov_was_generated_by);
+  bool foundFirstActivity = false;
+  bool foundSecondActivity = false;
+  size_t activityCount = 0;
+  while (activitiesIt->Next())
+  {
+    ++activityCount;
+    foundFirstActivity |= activitiesIt->Get(2) == activityAddr1;
+    foundSecondActivity |= activitiesIt->Get(2) == activityAddr2;
+  }
+  EXPECT_EQ(activityCount, 2u);
+  EXPECT_TRUE(foundFirstActivity);
+  EXPECT_TRUE(foundSecondActivity);
 
   m_ctx->UnsubscribeAgent<AgentRecordProvEntity>();
 }

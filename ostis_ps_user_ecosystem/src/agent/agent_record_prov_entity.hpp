@@ -24,21 +24,11 @@
 // инициирует регистрацию явно, как и везде в модуле (см. также
 // комментарий в rules_provenance_completion.scs).
 //
-// has_provenance функционально (relations/relations_provenance.scs) --
-// используется SetFunctionalRelationTarget, а не LinkByRelation, чтобы
-// корректно заменить существующую цель, если она уже есть.
-//
-// Наблюдение (не исправляется здесь): AgentRegisterPartialResult
-// (rules/rules_cooperation.scs) уже создаёт для каждого частичного
-// результата свою провенансную запись -- обобщённый узел, классифицированный
-// TaskKeynodes::concept_provenance_record (без PROV-O специализации на
-// Entity/Activity/Agent) и связанный через тот же nrel_has_provenance.
-// Оба механизма используют одно и то же (функциональное) отношение;
-// вызов AgentRecordProvEntity ПОСЛЕ AgentRegisterPartialResult заменит
-// более общую запись специализированной PROV-сущностью (has_provenance
-// функционально -- старая цель стирается SetFunctionalRelationTarget).
-// Единого решения, какой из двух механизмов "канонический", текст
-// модели не даёт -- это наблюдение, а не исправляемое здесь противоречие.
+// has_provenance функционально (relations/relations_provenance.scs).
+// Существующая запись сохраняется и дополняется классами
+// concept_provenance_record/concept_prov_entity; новая запись создаётся
+// только при отсутствии прежней. Это позволяет специализировать общую
+// запись AgentRegisterPartialResult без потери уже накопленного следа.
 //
 // Не реализовано:
 //  - PROV-активность/агент, которые связываются с r, не создаются этим

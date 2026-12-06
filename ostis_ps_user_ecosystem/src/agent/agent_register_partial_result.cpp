@@ -92,6 +92,19 @@ ScResult AgentRegisterPartialResult::DoProgram(ScAction & action)
   LinkByRelation(m_context, resultAddr, subtaskAddr, TaskKeynodes::nrel_caused_by_subtask);
   LinkByRelation(m_context, resultAddr, contextAddr, TaskKeynodes::nrel_generated_in_context);
 
+  ScIterator5Ptr const requestsIt = m_context.CreateIterator5(
+      ScType::Unknown,
+      ScType::ConstCommonArc,
+      subtaskAddr,
+      ScType::ConstPermPosArc,
+      TaskKeynodes::nrel_decomposed_into);
+  while (requestsIt->Next())
+  {
+    ScAddr const requestAddr = requestsIt->Get(0);
+    if (m_context.CheckConnector(TaskKeynodes::concept_user_request, requestAddr, ScType::ConstPermPosArc))
+      LinkByRelation(m_context, resultAddr, requestAddr, TaskKeynodes::nrel_derived_from);
+  }
+
   ScAddr const executionActAddr = m_context.GenerateNode(ScType::ConstNode);
   m_context.GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_execution_act, executionActAddr);
   m_context.GenerateConnector(

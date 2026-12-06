@@ -21,10 +21,12 @@ section_rules_mediation_orchestration
 // AgentRecordStateTransition (ostis_ps_user_ecosystem/src/agent/
 // agent_record_state_transition.*). Агент не решает, КОГДА и на какое
 // состояние переходить -- целевой класс передаёт вызывающая сторона
-// (тот же принцип, что и у всех прочих 26 агентов модуля); агент
-// проверяет только допустимость ребра (nrel_transitions_to), ресурсное
-// ограничение b_rem (constraint_separate_resource_decrease) и строит
-// полный пакет перехода (constraint_transition_provenance).
+// (тот же принцип, что и у всех прочих агентов модуля); агент
+// проверяет допустимость ребра (nrel_transitions_to), раздельно учитывает
+// b_rem, d_rem, n_clar_rem и N_ph и строит полный пакет перехода
+// (constraint_transition_provenance), включая контекст и инициатора.
+// Действие принимает шесть аргументов: request, to_state_class,
+// transition_event, plan_version, context, actor.
 // ---------------------------------------------------------------------
 
 action_record_state_transition

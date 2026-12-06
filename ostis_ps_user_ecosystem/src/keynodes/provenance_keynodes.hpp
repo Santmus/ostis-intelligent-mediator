@@ -30,6 +30,7 @@ public:
 
   // PROV-O триада (concepts/provenance.scs) -- rule_auto_record_prov_entity/
   // rule_auto_record_prov_activity.
+  static inline ScKeynode const concept_provenance_record{"concept_provenance_record", ScType::NodeConstClass};
   static inline ScKeynode const concept_prov_entity{"concept_prov_entity", ScType::NodeConstClass};
   static inline ScKeynode const concept_prov_activity{"concept_prov_activity", ScType::NodeConstClass};
 

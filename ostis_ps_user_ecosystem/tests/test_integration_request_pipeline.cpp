@@ -10,12 +10,14 @@
 #include "agent/agent_register_partial_result.hpp"
 #include "agent/agent_propagate_to_dependent.hpp"
 #include "agent/agent_validate_integration.hpp"
+#include "agent/agent_validate_provenance_chain.hpp"
 #include "agent/agent_record_state_transition.hpp"
 #include "keynodes/integrity_keynodes.hpp"
 #include "keynodes/trust_keynodes.hpp"
 #include "keynodes/integration_keynodes.hpp"
 #include "keynodes/task_keynodes.hpp"
 #include "keynodes/lifecycle_keynodes.hpp"
+#include "keynodes/provenance_keynodes.hpp"
 
 // Не отдельный агент, а сквозной тест, показывающий, что выход одного
 // уже реализованного агента корректно читается следующим -- без
@@ -341,6 +343,10 @@ TEST_F(IntegrationRequestPipelineTest, RecordsStateTransitionsAroundIntegrationV
       *m_ctx, execStateAddr, MakeFloatLink(*m_ctx, 2.0f), LifecycleKeynodes::nrel_remaining_reassignment_budget);
   LinkByRelation(
       *m_ctx, execStateAddr, MakeFloatLink(*m_ctx, 1.0f), LifecycleKeynodes::nrel_remaining_replanning_depth);
+  LinkByRelation(
+      *m_ctx, execStateAddr, MakeFloatLink(*m_ctx, 2.0f), LifecycleKeynodes::nrel_remaining_clarification_rounds);
+  LinkByRelation(
+      *m_ctx, execStateAddr, MakeFloatLink(*m_ctx, 4.0f), LifecycleKeynodes::nrel_remaining_phase_transitions);
   LinkByRelation(*m_ctx, requestAddr, execStateAddr, LifecycleKeynodes::nrel_has_state);
   LinkByRelation(
       *m_ctx, LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_aggregation,
@@ -351,7 +357,7 @@ TEST_F(IntegrationRequestPipelineTest, RecordsStateTransitionsAroundIntegrationV
 
   ScAction toAggregateAction = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
   toAggregateAction.SetArguments(
-      requestAddr, LifecycleKeynodes::concept_state_aggregation, allResultsReadyEventAddr, planVersionAddr);
+      requestAddr, LifecycleKeynodes::concept_state_aggregation, allResultsReadyEventAddr, planVersionAddr, contextAddr, systemAddr);
   ASSERT_TRUE(toAggregateAction.InitiateAndWait(2000));
   ASSERT_TRUE(toAggregateAction.IsFinishedSuccessfully());
 
@@ -390,7 +396,7 @@ TEST_F(IntegrationRequestPipelineTest, RecordsStateTransitionsAroundIntegrationV
   ScAddr const integrationValidEventAddr = m_ctx->GenerateNode(ScType::ConstNode);
   ScAction toVerifyAction = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
   toVerifyAction.SetArguments(
-      requestAddr, LifecycleKeynodes::concept_state_verification, integrationValidEventAddr, planVersionAddr);
+      requestAddr, LifecycleKeynodes::concept_state_verification, integrationValidEventAddr, planVersionAddr, contextAddr, systemAddr);
   ASSERT_TRUE(toVerifyAction.InitiateAndWait(2000));
   ASSERT_TRUE(toVerifyAction.IsFinishedSuccessfully());
 
@@ -416,4 +422,63 @@ TEST_F(IntegrationRequestPipelineTest, RecordsStateTransitionsAroundIntegrationV
   m_ctx->UnsubscribeAgent<AgentRegisterPartialResult>();
   m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
   m_ctx->UnsubscribeAgent<AgentValidateIntegration>();
+}
+
+
+TEST_F(IntegrationRequestPipelineTest, BuildsAndValidatesProvenanceFromRequestToIntegratedResult)
+{
+  m_ctx->SubscribeAgent<AgentRegisterPartialResult>();
+  m_ctx->SubscribeAgent<AgentResolveByTrustWeighted>();
+  m_ctx->SubscribeAgent<AgentValidateProvenanceChain>();
+
+  ScAddr const requestAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, TaskKeynodes::concept_user_request, requestAddr);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, requestAddr, subtaskAddr, TaskKeynodes::nrel_decomposed_into);
+  LinkByRelation(
+      *m_ctx, subtaskAddr, TaskKeynodes::concept_subtask_status_in_progress, TaskKeynodes::nrel_subtask_status);
+  ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const candidatesGroupAddr = m_ctx->GenerateNode(ScType::ConstNode);
+
+  ScAddr systems[2] = {m_ctx->GenerateNode(ScType::ConstNode), m_ctx->GenerateNode(ScType::ConstNode)};
+  ScAddr results[2] = {m_ctx->GenerateNode(ScType::ConstNode), m_ctx->GenerateNode(ScType::ConstNode)};
+  for (ScAddr const & systemAddr : systems)
+    LinkByRelation(*m_ctx, subtaskAddr, systemAddr, TaskKeynodes::nrel_assigned_to);
+
+  for (size_t i = 0; i < 2; ++i)
+  {
+    ScAddr const trustLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+    LinkByRelation(*m_ctx, systems[i], trustLevelAddr, IntegrationKeynodes::nrel_has_trust_level);
+    ScAddr const trustValueAddr = MakeFloatLink(*m_ctx, i == 0 ? 0.4f : 0.8f);
+    m_ctx->GenerateConnector(ScType::ConstPermPosArc, trustLevelAddr, trustValueAddr);
+
+    ScAction registerAction = m_ctx->GenerateAction(TaskKeynodes::action_register_partial_result);
+    registerAction.SetArguments(systems[i], results[i], subtaskAddr, contextAddr);
+    ASSERT_TRUE(registerAction.InitiateAndWait(2000));
+    ASSERT_TRUE(registerAction.IsFinishedSuccessfully());
+    EXPECT_EQ(TargetOf(*m_ctx, results[i], TaskKeynodes::nrel_derived_from), requestAddr);
+    m_ctx->GenerateConnector(ScType::ConstPermPosArc, candidatesGroupAddr, results[i]);
+  }
+
+  ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction resolveAction = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
+  resolveAction.SetArguments(candidatesGroupAddr, conflictAddr, contextAddr);
+  ASSERT_TRUE(resolveAction.InitiateAndWait(2000));
+  ASSERT_TRUE(resolveAction.IsFinishedSuccessfully());
+
+  ScIterator3Ptr const integratedIt = m_ctx->CreateIterator3(
+      IntegrationKeynodes::concept_integrated_result, ScType::ConstPermPosArc, ScType::Unknown);
+  ASSERT_TRUE(integratedIt->Next());
+  ScAddr const integratedResultAddr = integratedIt->Get(2);
+
+  ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction validateAction = m_ctx->GenerateAction(ProvenanceKeynodes::action_validate_provenance_chain);
+  validateAction.SetArguments(integratedResultAddr, resultLevelAddr);
+  ASSERT_TRUE(validateAction.InitiateAndWait(2000));
+  ASSERT_TRUE(validateAction.IsFinishedSuccessfully());
+  EXPECT_NEAR(ReadValueLinkContent(*m_ctx, resultLevelAddr), 1.0f, 0.0001f);
+
+  m_ctx->UnsubscribeAgent<AgentRegisterPartialResult>();
+  m_ctx->UnsubscribeAgent<AgentResolveByTrustWeighted>();
+  m_ctx->UnsubscribeAgent<AgentValidateProvenanceChain>();
 }

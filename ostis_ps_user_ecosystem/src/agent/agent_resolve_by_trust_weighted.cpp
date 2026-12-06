@@ -77,9 +77,15 @@ ScResult AgentResolveByTrustWeighted::DoProgram(ScAction & action)
   m_context.GenerateConnector(
       ScType::ConstPermPosArc, IntegrationKeynodes::concept_integrated_result, integratedResultAddr);
 
-  LinkByRelation(m_context, bestResultAddr, integratedResultAddr, IntegrationKeynodes::nrel_integrated_in);
-  LinkByRelation(m_context, integratedResultAddr, bestResultAddr, IntegrationKeynodes::nrel_aggregates);
-  LinkByRelation(m_context, integratedResultAddr, bestResultAddr, IntegrationKeynodes::nrel_derived_from);
+  ScIterator3Ptr const inputsIt =
+      m_context.CreateIterator3(candidatesGroupAddr, ScType::ConstPermPosArc, ScType::Unknown);
+  while (inputsIt->Next())
+  {
+    ScAddr const inputResultAddr = inputsIt->Get(2);
+    LinkByRelation(m_context, inputResultAddr, integratedResultAddr, IntegrationKeynodes::nrel_integrated_in);
+    LinkByRelation(m_context, integratedResultAddr, inputResultAddr, IntegrationKeynodes::nrel_aggregates);
+    LinkByRelation(m_context, integratedResultAddr, inputResultAddr, IntegrationKeynodes::nrel_derived_from);
+  }
   LinkByRelation(m_context, integratedResultAddr, contextAddr, IntegrationKeynodes::nrel_generated_in_context);
 
   ScAddr const integratedProvenanceAddr = m_context.GenerateNode(ScType::ConstNode);

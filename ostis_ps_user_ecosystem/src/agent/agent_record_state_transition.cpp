@@ -1,5 +1,7 @@
 #include "agent_record_state_transition.hpp"
 
+#include <cmath>
+
 #include <sc-memory/sc_memory_headers.hpp>
 
 #include "common/float_link_io.hpp"
@@ -15,15 +17,22 @@ using trust_utils::WriteFloatLinkContent;
 
 namespace
 {
-// Класс из 4 распознаваемых в Фазе 1 (см. agent_record_state_transition.hpp),
-// которому принадлежит stateAddr, либо ScAddr::Empty.
 ScAddr ClassOfState(ScAgentContext & context, ScAddr const & stateAddr)
 {
   ScAddr const candidates[] = {
-      LifecycleKeynodes::concept_state_execution,
+      LifecycleKeynodes::concept_state_accepted,
+      LifecycleKeynodes::concept_state_interpretation,
+      LifecycleKeynodes::concept_state_planning,
       LifecycleKeynodes::concept_state_assignment,
+      LifecycleKeynodes::concept_state_execution,
       LifecycleKeynodes::concept_state_aggregation,
       LifecycleKeynodes::concept_state_verification,
+      LifecycleKeynodes::concept_state_replanning,
+      LifecycleKeynodes::concept_state_presentation,
+      LifecycleKeynodes::concept_state_partial,
+      LifecycleKeynodes::concept_state_clarification,
+      LifecycleKeynodes::concept_state_refusal,
+      LifecycleKeynodes::concept_state_cancelled,
   };
   for (ScAddr const & classAddr : candidates)
   {
@@ -44,7 +53,8 @@ bool IsTransitionAdmissible(ScAgentContext & context, ScAddr const & fromClassAd
 bool ReadResource(ScAgentContext & context, ScAddr const & stateAddr, ScAddr const & relationAddr, float & outValue)
 {
   ScAddr const linkAddr = TargetOf(context, stateAddr, relationAddr);
-  return context.IsElement(linkAddr) && ReadFloatLinkContent(context, linkAddr, outValue);
+  return context.IsElement(linkAddr) && ReadFloatLinkContent(context, linkAddr, outValue)
+         && std::isfinite(outValue) && outValue >= 0.0f && std::floor(outValue) == outValue;
 }
 
 void WriteResource(ScAgentContext & context, ScAddr const & stateAddr, ScAddr const & relationAddr, float value)
@@ -62,11 +72,13 @@ ScAddr AgentRecordStateTransition::GetActionClass() const
 
 ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
 {
-  auto const & [requestAddr, toClassAddr, transitionEventAddr, planVersionAddr] = action.GetArguments<4>();
+  auto const & [requestAddr, toClassAddr, transitionEventAddr, planVersionAddr, contextAddr, actorAddr] =
+      action.GetArguments<6>();
   if (!m_context.IsElement(requestAddr) || !m_context.IsElement(toClassAddr)
-      || !m_context.IsElement(transitionEventAddr) || !m_context.IsElement(planVersionAddr))
+      || !m_context.IsElement(transitionEventAddr) || !m_context.IsElement(planVersionAddr)
+      || !m_context.IsElement(contextAddr) || !m_context.IsElement(actorAddr))
   {
-    m_logger.Error("AgentRecordStateTransition: action does not have all four arguments.");
+    m_logger.Error("AgentRecordStateTransition: action does not have all six arguments.");
     return action.FinishWithError();
   }
 
@@ -80,7 +92,7 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
   ScAddr const fromClassAddr = ClassOfState(m_context, oldStateAddr);
   if (!m_context.IsElement(fromClassAddr))
   {
-    m_logger.Error("AgentRecordStateTransition: current state is not a Phase 1 recognized class.");
+    m_logger.Error("AgentRecordStateTransition: current state is not a recognized lifecycle class.");
     return action.FinishWithError();
   }
 
@@ -92,15 +104,23 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
 
   float bRem = 0.0f;
   float dRem = 0.0f;
+  float clarificationRem = 0.0f;
+  float phaseRem = 0.0f;
   if (!ReadResource(m_context, oldStateAddr, LifecycleKeynodes::nrel_remaining_reassignment_budget, bRem)
-      || !ReadResource(m_context, oldStateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth, dRem))
+      || !ReadResource(m_context, oldStateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth, dRem)
+      || !ReadResource(m_context, oldStateAddr, LifecycleKeynodes::nrel_remaining_clarification_rounds, clarificationRem)
+      || !ReadResource(m_context, oldStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions, phaseRem))
   {
-    m_logger.Error("AgentRecordStateTransition: current state is missing resource bookkeeping links.");
+    m_logger.Error("AgentRecordStateTransition: current state has missing or invalid resource bookkeeping links.");
     return action.FinishWithError();
   }
 
   bool const isReassignmentEdge = fromClassAddr == LifecycleKeynodes::concept_state_execution
-                                   && toClassAddr == LifecycleKeynodes::concept_state_assignment;
+                                  && toClassAddr == LifecycleKeynodes::concept_state_assignment;
+  bool const isReplanningEdge = toClassAddr == LifecycleKeynodes::concept_state_replanning;
+  bool const isTerminalEdge = m_context.CheckConnector(
+      LifecycleKeynodes::concept_terminal_state, toClassAddr, ScType::ConstPermPosArc);
+
   if (isReassignmentEdge)
   {
     if (bRem <= 0.0f)
@@ -110,22 +130,41 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
     }
     bRem -= 1.0f;
   }
+  if (isReplanningEdge)
+  {
+    if (dRem <= 0.0f)
+    {
+      m_logger.Error("AgentRecordStateTransition: replanning depth exhausted (d_rem = 0).");
+      return action.FinishWithError();
+    }
+    dRem -= 1.0f;
+  }
+  if (!isReassignmentEdge && !isReplanningEdge && !isTerminalEdge)
+  {
+    if (phaseRem <= 0.0f)
+    {
+      m_logger.Error("AgentRecordStateTransition: consecutive phase transition budget exhausted (N_ph = 0).");
+      return action.FinishWithError();
+    }
+    phaseRem -= 1.0f;
+  }
 
   ScAddr const newStateAddr = m_context.GenerateNode(ScType::ConstNode);
   m_context.GenerateConnector(ScType::ConstPermPosArc, toClassAddr, newStateAddr);
   WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_reassignment_budget, bRem);
   WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth, dRem);
+  WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_clarification_rounds, clarificationRem);
+  WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions, phaseRem);
 
   SetFunctionalRelationTarget(m_context, requestAddr, LifecycleKeynodes::nrel_has_state, newStateAddr);
 
-  // Реификация перехода (constraint_transition_provenance): узел
-  // classified concept_state_transition, роли from/to/event через
-  // rrel_* (subject-start форма, см. scenario_lifecycle_recovery.scs).
   ScAddr const transitionAddr = m_context.GenerateNode(ScType::ConstNode);
   m_context.GenerateConnector(ScType::ConstPermPosArc, LifecycleKeynodes::concept_state_transition, transitionAddr);
   LinkByRole(m_context, transitionAddr, oldStateAddr, LifecycleKeynodes::rrel_from_state);
   LinkByRole(m_context, transitionAddr, newStateAddr, LifecycleKeynodes::rrel_to_state);
   LinkByRole(m_context, transitionAddr, transitionEventAddr, LifecycleKeynodes::rrel_transition_event);
+  LinkByRole(m_context, transitionAddr, contextAddr, LifecycleKeynodes::rrel_context);
+  LinkByRole(m_context, transitionAddr, actorAddr, LifecycleKeynodes::rrel_transition_actor);
 
   LinkByRelation(m_context, transitionAddr, transitionEventAddr, LifecycleKeynodes::nrel_caused_by_event);
   LinkByRelation(m_context, transitionAddr, planVersionAddr, LifecycleKeynodes::nrel_uses_plan_version);

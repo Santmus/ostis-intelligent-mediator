@@ -37,6 +37,8 @@ public:
   static inline ScKeynode const nrel_obtained_from{"nrel_obtained_from", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_caused_by_subtask{"nrel_caused_by_subtask", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_generated_in_context{"nrel_generated_in_context", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_derived_from{"nrel_derived_from", ScType::ConstNodeNonRole};
+  static inline ScKeynode const concept_user_request{"concept_user_request", ScType::NodeConstClass};
 
   // Результат сделан входом зависимой подзадачи (relations_execution.scs,
   // AGENTS_AUDIT.md п.6.10) -- подзадача как таковая не является

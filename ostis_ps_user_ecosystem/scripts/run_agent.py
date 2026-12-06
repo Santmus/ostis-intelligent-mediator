@@ -826,13 +826,23 @@ def demo_record_state_transition() -> None:
         link_by_relation(
             created, old_state, make_float_link(created, 1.0), resolve("nrel_remaining_replanning_depth")
         )
+        link_by_relation(
+            created, old_state, make_float_link(created, 2.0), resolve("nrel_remaining_clarification_rounds")
+        )
+        link_by_relation(
+            created, old_state, make_float_link(created, 4.0), resolve("nrel_remaining_phase_transitions")
+        )
         link_by_relation(created, request, old_state, resolve("nrel_has_state"))
 
         event = new_node(created)
         plan_version = new_node(created)
+        context = new_node(created)
+        actor = new_node(created)
 
         status, _ = run_action(
-            "action_record_state_transition", [request, concept_state_aggregation, event, plan_version], created
+            "action_record_state_transition",
+            [request, concept_state_aggregation, event, plan_version, context, actor],
+            created,
         )
 
         new_state = target_of(request, resolve("nrel_has_state"))

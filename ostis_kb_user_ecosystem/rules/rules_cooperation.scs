@@ -71,8 +71,10 @@ rule -> rule_register_partial_result: ...
         -> [При получении частичного результата r от системы s
             по подзадаче σ создать concept_partial_result(r),
             produces(s, r), caused_by_subtask(r, σ),
-            generated_in_context(r, C); затем установить
-            subtask_status(σ, completed).] (* <- lang_ru;; *);;
+            generated_in_context(r, C); для каждого запроса q,
+            decomposed_into(q, σ), создать derived_from(r, q);
+            установить subtask_status(σ, completed) после получения
+            результатов от всех назначенных исполнителей.] (* <- lang_ru;; *);;
     *);;
 *);;
 

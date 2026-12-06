@@ -42,7 +42,9 @@ rule -> rule_aggregate_results: ...
             одной декомпозиции запроса) выбрать стратегию агрегации
             S ∈ concept_decision_aggregation_strategy с учётом
             trust(s, τ, h) и контекста C; применить S и создать
-            concept_integrated_result(ir), integrated_in(r_i, ir).]
+            concept_integrated_result(ir), integrated_in(r_i, ir),
+            aggregates(ir, r_i) и derived_from(ir, r_i) для каждого
+            использованного частичного результата.]
            (* <- lang_ru;; *);;
     *);;
 *);;

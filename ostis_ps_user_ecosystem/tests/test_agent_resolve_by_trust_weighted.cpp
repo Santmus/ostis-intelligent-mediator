@@ -131,8 +131,16 @@ TEST_F(AgentResolveByTrustWeightedTest, PicksResultFromHighestTrustSystem)
   EXPECT_TRUE(explainedByIt->Next());
 
   EXPECT_EQ(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_generated_in_context), contextAddr);
-  EXPECT_EQ(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_derived_from), resultBest);
-  EXPECT_EQ(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_aggregates), resultBest);
+  ScIterator5Ptr const derivedIt = m_ctx->CreateIterator5(
+      integratedResultAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
+      IntegrationKeynodes::nrel_derived_from);
+  ASSERT_TRUE(derivedIt->Next());
+  EXPECT_EQ(derivedIt->Get(2), resultLow);
+  ASSERT_TRUE(derivedIt->Next());
+  EXPECT_EQ(derivedIt->Get(2), resultBest);
+  ASSERT_TRUE(derivedIt->Next());
+  EXPECT_EQ(derivedIt->Get(2), resultMid);
+  EXPECT_FALSE(derivedIt->Next());
   EXPECT_TRUE(m_ctx->IsElement(TargetOf(*m_ctx, integratedResultAddr, IntegrationKeynodes::nrel_has_provenance)));
   EXPECT_TRUE(m_ctx->IsElement(TargetOf(*m_ctx, resolutionActAddr, IntegrationKeynodes::nrel_has_provenance)));
 

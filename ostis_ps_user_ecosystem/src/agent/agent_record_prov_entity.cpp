@@ -6,7 +6,7 @@
 #include "keynodes/provenance_keynodes.hpp"
 
 using trust_utils::LinkByRelation;
-using trust_utils::SetFunctionalRelationTarget;
+using trust_utils::TargetOf;
 
 ScAddr AgentRecordProvEntity::GetActionClass() const
 {
@@ -22,12 +22,19 @@ ScResult AgentRecordProvEntity::DoProgram(ScAction & action)
     return action.FinishWithError();
   }
 
-  ScAddr const entityAddr = m_context.GenerateNode(ScType::ConstNode);
+  ScAddr entityAddr = TargetOf(m_context, resultAddr, ProvenanceKeynodes::nrel_has_provenance);
+  if (!m_context.IsElement(entityAddr))
+  {
+    entityAddr = m_context.GenerateNode(ScType::ConstNode);
+    LinkByRelation(m_context, resultAddr, entityAddr, ProvenanceKeynodes::nrel_has_provenance);
+  }
+  m_context.GenerateConnector(ScType::ConstPermPosArc, ProvenanceKeynodes::concept_provenance_record, entityAddr);
   m_context.GenerateConnector(ScType::ConstPermPosArc, ProvenanceKeynodes::concept_prov_entity, entityAddr);
 
-  LinkByRelation(m_context, entityAddr, activityAddr, ProvenanceKeynodes::nrel_prov_was_generated_by);
-  LinkByRelation(m_context, entityAddr, agentAddr, ProvenanceKeynodes::nrel_prov_was_attributed_to);
-  SetFunctionalRelationTarget(m_context, resultAddr, ProvenanceKeynodes::nrel_has_provenance, entityAddr);
+  if (TargetOf(m_context, entityAddr, ProvenanceKeynodes::nrel_prov_was_generated_by) != activityAddr)
+    LinkByRelation(m_context, entityAddr, activityAddr, ProvenanceKeynodes::nrel_prov_was_generated_by);
+  if (TargetOf(m_context, entityAddr, ProvenanceKeynodes::nrel_prov_was_attributed_to) != agentAddr)
+    LinkByRelation(m_context, entityAddr, agentAddr, ProvenanceKeynodes::nrel_prov_was_attributed_to);
 
   action.FormResult(resultAddr, entityAddr);
   m_logger.Debug("AgentRecordProvEntity: PROV entity recorded.");
