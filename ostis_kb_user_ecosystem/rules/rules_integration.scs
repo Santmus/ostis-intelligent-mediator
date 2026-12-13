@@ -41,7 +41,7 @@ rule -> rule_aggregate_results: ...
         -> [Для множества частичных результатов одной подзадачи (либо
             одной декомпозиции запроса) выбрать стратегию агрегации
             S ∈ concept_decision_aggregation_strategy с учётом
-            trust(s, τ, h) и контекста C; применить S и создать
+            trust(s, τ_σ | C_h(s)) и контекста C; применить S и создать
             concept_integrated_result(ir), integrated_in(r_i, ir),
             aggregates(ir, r_i) и derived_from(ir, r_i) для каждого
             использованного частичного результата.]
@@ -86,8 +86,11 @@ rule -> rule_resolve_by_trust_weighted: ...
     <= nrel_sc_text_translation: ...
     (*
         -> [If: concept_result_conflict(c) ∧
-                concept_strategy_trust_weighted(S),
-            Then: для каждого r_i вычислить вес w_i = trust(s_i, τ, h);
+                concept_strategy_trust_weighted(S) ∧
+                конфликт классифицирован как конфликт предпочтений
+                (affirmation_conflict_type_resolution),
+            Then: для каждого r_i вычислить вес
+                  w_i = trust(s_i, τ_σ | C_h(s_i));
                   выбрать r* = arg max_i w_i и зафиксировать
                   resolves_conflict(ir, c) c обоснованием.]
            (* <- lang_ru;; *);;
@@ -119,7 +122,9 @@ rule -> rule_validate_integration: ...
     (*
         -> [Перед фиксацией интегрированного результата ir убедиться,
             что ir ∈ IntegratedResult, существуют explanation, provenance
-            и context, а также отсутствует has_unresolved_conflict(ir, c).
+            и context, выполнено consistent(Z, F_constr) = 1
+            (фиксируется агентом целостности по ограничениям F_constr),
+            а также отсутствует has_unresolved_conflict(ir, c).
             После успеха зафиксировать validated_by и verified=passed.
             Иначе зафиксировать verified=failed и вернуть управление
             rule_resolve_by_*.]

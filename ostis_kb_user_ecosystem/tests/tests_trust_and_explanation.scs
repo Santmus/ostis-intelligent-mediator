@@ -38,14 +38,14 @@ answer_tr1 <- concept_expected_answer;;
 answer_tr1 => nrel_main_idtf: [trust ≈ 0.806] (* <- lang_ru;; *);;
 
 // ---------------------------------------------------------------------
-// TR2: Эффект успешного взаимодействия на t_rel при α=0.10.
+// TR2: Эффект успешного взаимодействия на t_rel при η=0.10.
 // ---------------------------------------------------------------------
 
 test_trust_feedback_update <- concept_test_trust;;
 test_trust_feedback_update => nrel_main_idtf:
     [TR2. Обновление t_rel по rule_update_t_rel_on_outcome:
-     t_rel_new = (1−α)·t_rel_old + α·ν_rel;
-     α=0.10, t_rel_old=0.82, ν_rel=1
+     t_rel_new = (1−η)·t_rel_old + η·ν_rel;
+     η=0.10, t_rel_old=0.82, ν_rel=1
      → t_rel_new = 0.9·0.82 + 0.1·1 = 0.838]
     (* <- lang_ru;; *);;
 test_trust_feedback_update => nrel_expected_answer: answer_tr2;;
@@ -59,15 +59,17 @@ answer_tr2 => nrel_main_idtf: [t_rel_new ≈ 0.838] (* <- lang_ru;; *);;
 
 test_trust_self_calibration <- concept_test_trust;;
 test_trust_self_calibration => nrel_main_idtf:
-    [TR3. Инцидент безопасности (ν_sec=0, γ=0.10) снижает t_sec
-     с 0.955 до 0.9·0.955 ≈ 0.860, что приводит к уменьшению trust:
-     trust_new = 0.4·0.838 + 0.25·0.796 + 0.15·0.860 + 0.2·0.730 ≈ 0.809]
+    [TR3. Инцидент безопасности (ν_sec=0, η=0.10) снижает t_sec
+     с 0.955 до 0.9·0.955 ≈ 0.860, что приводит к уменьшению trust
+     при λ_k = 1/4:
+     trust_new = 0.25·0.838 + 0.25·0.796 + 0.25·0.860 + 0.25·0.730
+     = 0.25·3.224 ≈ 0.806]
     (* <- lang_ru;; *);;
 test_trust_self_calibration => nrel_expected_answer: answer_tr3;;
 
 answer_tr3 <- concept_expected_answer;;
 answer_tr3 => nrel_main_idtf:
-    [trust ≈ 0.809 (снижение относительно 0.823); модель
+    [trust ≈ 0.806 (снижение относительно 0.830); модель
      самонастраивается, уменьшая вероятность назначения через
      match(σ, s).] (* <- lang_ru;; *);;
 

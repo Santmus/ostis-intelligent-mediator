@@ -167,7 +167,7 @@ rule -> rule_on_constraint_violation: ...
     <= nrel_sc_text_translation: ...
     (*
         -> [При появлении concept_integrity_violation, источником
-            которого является s, понизить trust(s, τ, h)
+            которого является s, понизить trust(s, τ_σ | C_h(s))
             и инициировать пересчёт коалиции.] (* <- lang_ru;; *);;
     *);;
 *);;

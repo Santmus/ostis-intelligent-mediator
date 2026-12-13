@@ -99,6 +99,26 @@ FORBIDDEN_PATTERNS: list[tuple[str, str, str]] = [
         "trust.stale_tau_meaning",
         "τ в T(s, τ) означает класс задачи, а не версию реестра",
     ),
+    (
+        r"\(1−α\)|\(1−γ\)",
+        "trust.stale_smoothing_coeff",
+        "устаревшее обозначение коэффициента сглаживания α/γ (канон статьи: η)",
+    ),
+    (
+        r"γ\s*=\s*0[.,]10",
+        "trust.stale_gamma_coeff",
+        "γ=0.10 как коэффициент сглаживания (γ — оценка качества; канон: η)",
+    ),
+    (
+        r"α\s*:\s*T\s*×\s*S",
+        "mapping.stale_alpha_map",
+        "устаревшее отображение α : T × S (в статье отсутствует; канон: match(σ, s | C) → assignable(σ, s, C) = 1)",
+    ),
+    (
+        r"trust\(s(_i)?,\s*τ,\s*h\)",
+        "trust.stale_h_notation",
+        "устаревшая запись trust(s, τ, h) (канон: trust(s, τ_σ | C_h(s)))",
+    ),
 ]
 
 
@@ -486,6 +506,30 @@ SELF_TEST_CASES: list[tuple[str, str, str]] = [
         "agent_task_allocator",
         "χ : T(q) → S, match(σ, s | C).",
         "coalition.functional_map",
+    ),
+    (
+        "stale_smoothing_alpha",
+        "rule_update_t_rel_on_outcome",
+        "t_rel_new = (1−α)·t_rel_old + α·ν_rel, α=0.10.",
+        "trust.stale_smoothing_coeff",
+    ),
+    (
+        "stale_gamma_coeff",
+        "rule_update_t_sec_on_incident",
+        "Инцидент безопасности (ν_sec=0, γ=0.10) снижает t_sec.",
+        "trust.stale_gamma_coeff",
+    ),
+    (
+        "stale_alpha_mapping",
+        "concept_process_allocation",
+        "α : T × S → 0;1 на основе match(σ, s | C).",
+        "mapping.stale_alpha_map",
+    ),
+    (
+        "stale_trust_h",
+        "rule_aggregate_results",
+        "для каждого r_i вычислить вес w_i = trust(s_i, τ, h).",
+        "trust.stale_h_notation",
     ),
 ]
 

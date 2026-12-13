@@ -110,7 +110,7 @@ agent_task_allocator
     [агент распределения подзадач] (* <- lang_ru;; *);
 => nrel_implements_process: concept_process_allocation;
 => nrel_realizes_mapping:
-    [α : T × S → 0;1 на основе match(σ, s | C)];
+    [match(σ, s | C) → assignable(σ, s, C) = 1];
 => nrel_primary_condition:
     [появление concept_subtask без отношения nrel_assigned_to];
 => nrel_agent_input:

@@ -112,7 +112,7 @@ concept_process_allocation
     [процесс распределения подзадач] (* <- lang_ru;; *);
     [TaskAllocation] (* <- lang_en;; *);
 => nrel_realizes_mapping:
-    [α : T × S → 0;1 на основе match(σ, s | C)];
+    [match(σ, s | C) → assignable(σ, s, C) = 1];
 => nrel_process_description:
     [Сопоставление подзадач и участников по match(σ, s | C)
      с проверкой assignable, cover, кратности k(σ) и consistent.];;

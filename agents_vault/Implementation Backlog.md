@@ -484,3 +484,23 @@ is essentially an LLM task, not a computable formula fixed in the KB text.
 core is implemented ([[AgentBuildExplanation]]); only the per-type
 semantic content (aggregation/difference-finding/minimal-change search)
 remains an LLM-shaped task.
+
+## Article Compliance Gaps (13.12.2026)
+
+Зарегистрировано комиссией по сверке с принятой статьей OSTIS-2026
+(`Article Compliance Commission 13.12.2026.md`):
+
+1. **eq:quality_score (γ) — формула в KB, вычисление нет.**
+   `affirmation_quality_integral_score` (`concepts/quality.scs`) зафиксирован
+   дословно из статьи; sc-агент вычисления γ не реализован. Статья
+   позиционирует γ как критерий ранжирования сравнимых результатов —
+   вычисление входит в контур будущего `agent_result_integrator` (§7.5
+   AGENTS_AUDIT.md), самостоятельного агента не требует.
+2. **Структурированный отказ с диагностическим кодом — не реализован.**
+   `rule_handle_no_admissible_assignment` обещает «структурированный отказ
+   с кодом, соответствующим блокирующему условию» (No_Competence /
+   Access_Denied / Constraint_Violation по проваленному конъюнкту);
+   `AgentHandleNoAdmissibleAssignment` создаёт лишь IntegrityViolation
+   либо индикатор декомпозируемости. Диагностика требует пула кандидатов
+   и принадлежит маршруту отказа оркестратора (§7.1) — см. §5.17
+   AGENTS_AUDIT.md, «Осталось».

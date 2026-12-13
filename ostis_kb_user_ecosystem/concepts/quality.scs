@@ -14,7 +14,8 @@ section_concept_quality
 <- rrel_key_sc_element: concept_transparency_indicator;
 <- rrel_key_sc_element: concept_pi_proc;
 <- rrel_key_sc_element: concept_pi_dec;
-<- rrel_key_sc_element: concept_pi_data;;
+<- rrel_key_sc_element: concept_pi_data;
+<- rrel_key_sc_element: affirmation_quality_integral_score;;
 
 concept_quality_indicator
 <- sc_node_class;
@@ -145,3 +146,35 @@ nrel_metric_formula
 <- sc_node_non_role_relation;
 => nrel_main_idtf: [формула_метрики*] (* <- lang_ru;; *);
 <- binary_relation;;
+
+// ---------------------------------------------------------------------
+// Интегральная оценка качества результата γ (eq:quality_score статьи):
+// критерий ранжирования сравнимых частичных результатов, а не замена
+// независимой верификации. Вычисление входит в контур
+// agent_result_integrator (открытый пункт, см. Implementation Backlog).
+// ---------------------------------------------------------------------
+
+affirmation -> affirmation_quality_integral_score: ...
+(*
+    -> rrel_key_sc_element: concept_quality_indicator;;
+    => nrel_main_idtf:
+        [Утв.(интегральная оценка качества результата)] (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [Каждому частичному результату z_i для ранжирования и
+            согласования присваивается интегральная оценка
+            γ(z_i) = α_r·r_i + α_d·d_i + α_c·c_i + α_a·a_i + α_e·e_i,
+            где r_i — релевантность содержания, d_i — достоверность,
+            c_i — контекстная применимость, a_i — своевременность,
+            e_i — объяснимость, все пять показателей принимают значения
+            от 0 до 1,
+            коэффициенты значимости неотрицательны и
+            α_r + α_d + α_c + α_a + α_e = 1. Их значения задаются с
+            учётом класса задачи и предпочтений P_u: для аналитических
+            задач особенно важны достоверность и объяснимость, для
+            оперативных — своевременность. Оценка γ служит критерием
+            ранжирования сравнимых результатов и не заменяет
+            независимой проверки истинности фактических утверждений.]
+           (* <- lang_ru;; *);;
+    *);;
+*);;
