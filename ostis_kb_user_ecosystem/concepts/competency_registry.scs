@@ -26,6 +26,7 @@ concept_competency_registry
     [реестр компетенций] (* <- lang_ru;; *);
     [competency registry] (* <- lang_en;; *);
 => nrel_idtf: [K];;
+concept_competency_registry <= nrel_inclusion: concept_ecosystem_component;;
 
 definition -> definition_competency_registry: ...
 (*
@@ -68,6 +69,7 @@ concept_registry_entry
 => nrel_main_idtf:
     [запись реестра компетенций] (* <- lang_ru;; *);
     [registry entry] (* <- lang_en;; *);;
+concept_registry_entry <= nrel_inclusion: concept_entity_group_participant;;
 
 definition -> definition_registry_entry: ...
 (*
@@ -107,12 +109,15 @@ concept_registry_entry_status <= nrel_subdividing: ...
 concept_registry_status_active
 <- sc_node_class;
 => nrel_main_idtf: [статус: активна] (* <- lang_ru;; *);;
+concept_registry_status_active <= nrel_inclusion: concept_participant_state;;
 concept_registry_status_suspended
 <- sc_node_class;
 => nrel_main_idtf: [статус: временно приостановлена] (* <- lang_ru;; *);;
+concept_registry_status_suspended <= nrel_inclusion: concept_participant_state;;
 concept_registry_status_excluded
 <- sc_node_class;
 => nrel_main_idtf: [статус: исключена] (* <- lang_ru;; *);;
+concept_registry_status_excluded <= nrel_inclusion: concept_participant_state;;
 
 // ---------------------------------------------------------------------
 // Отношения реестра.
@@ -185,6 +190,7 @@ concept_participant_state
 => nrel_main_idtf:
     [состояние участника] (* <- lang_ru;; *);
     [participant state] (* <- lang_en;; *);;
+concept_participant_state <= nrel_inclusion: concept_entity_group_process;;
 concept_registry_entry_status <= nrel_inclusion: concept_participant_state;;
 
 nrel_has_participant_state

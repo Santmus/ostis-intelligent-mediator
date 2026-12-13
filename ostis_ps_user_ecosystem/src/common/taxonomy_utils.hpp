@@ -12,7 +12,11 @@
 
 namespace trust_utils
 {
-// Обход вверх по nrel_inclusion от classAddr (включая сам classAddr).
+// Обход вверх от classAddr к родителям по nrel_inclusion (включая сам classAddr).
+// В sc-памяти утверждение `X <= nrel_inclusion: Y;;` хранится как входящая
+// в X дуга Y -[ConstCommonArc, nrel_inclusion]-> X (тот же формат, что
+// читает ScAgentBuilder::ResolveAbstractAgent), поэтому родители ищутся
+// по ВХОДЯЩИМ ConstCommonArc, классифицированным nrel_inclusion.
 // nrel_inclusion транзитивно по аксиоме, но в графе дуги транзитивного
 // замыкания не материализованы, поэтому обход выполняется явно.
 // Глубина -- длина кратчайшего пути до rootAddr + 1 (depth(rootAddr) = 1),
@@ -33,14 +37,14 @@ inline std::unordered_map<ScAddr, size_t, ScAddrHashFunc> CollectTaxonomyDepths(
     size_t const nextDistance = distances[currentAddr] + 1;
 
     ScIterator5Ptr const it5 = context.CreateIterator5(
-        currentAddr,
-        ScType::ConstCommonArc,
         ScType::Unknown,
+        ScType::ConstCommonArc,
+        currentAddr,
         ScType::ConstPermPosArc,
         SimilarityKeynodes::nrel_inclusion);
     while (it5->Next())
     {
-      ScAddr const superAddr = it5->Get(2);
+      ScAddr const superAddr = it5->Get(0);
       if (distances.emplace(superAddr, nextDistance).second)
         frontier.push(superAddr);
     }

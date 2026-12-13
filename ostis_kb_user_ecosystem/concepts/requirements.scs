@@ -36,6 +36,7 @@ concept_requirement
 => nrel_main_idtf:
     [требование к концептуальной модели] (* <- lang_ru;; *);
     [model requirement] (* <- lang_en;; *);;
+concept_requirement <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_requirement: ...
 (*
@@ -73,29 +74,35 @@ concept_requirement_conceptual
 <- sc_node_class;
 => nrel_main_idtf:
     [концептуальное требование (Req_1-Req_3)] (* <- lang_ru;; *);;
+concept_requirement_conceptual <= nrel_inclusion: concept_entity_group_control;;
 concept_requirement_architectural
 <- sc_node_class;
 => nrel_main_idtf:
     [архитектурное требование (Req_4-Req_7)] (* <- lang_ru;; *);;
+concept_requirement_architectural <= nrel_inclusion: concept_entity_group_control;;
 concept_requirement_semantic
 <- sc_node_class;
 => nrel_main_idtf:
     [семантическое требование (Req_8-Req_11)] (* <- lang_ru;; *);;
+concept_requirement_semantic <= nrel_inclusion: concept_entity_group_control;;
 concept_requirement_adaptivity
 <- sc_node_class;
 => nrel_main_idtf:
     [требование адаптивности и персонализации (Req_12-Req_14)]
     (* <- lang_ru;; *);;
+concept_requirement_adaptivity <= nrel_inclusion: concept_entity_group_control;;
 concept_requirement_transparency_trust
 <- sc_node_class;
 => nrel_main_idtf:
     [требование прозрачности, объяснимости и доверия (Req_15-Req_18)]
     (* <- lang_ru;; *);;
+concept_requirement_transparency_trust <= nrel_inclusion: concept_entity_group_control;;
 concept_requirement_security_privacy
 <- sc_node_class;
 => nrel_main_idtf:
     [требование безопасности и приватности (Req_19-Req_20)]
     (* <- lang_ru;; *);;
+concept_requirement_security_privacy <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Отношения прослеживаемости. Не входят ни в одно из семи подмножеств

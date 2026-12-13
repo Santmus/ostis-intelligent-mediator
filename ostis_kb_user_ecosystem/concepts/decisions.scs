@@ -51,6 +51,7 @@ concept_decision_aggregation_strategy
 => nrel_main_idtf:
     [стратегия агрегации решений] (* <- lang_ru;; *);
     [decision aggregation strategy] (* <- lang_en;; *);;
+concept_decision_aggregation_strategy <= nrel_inclusion: concept_entity_group_control;;
 
 concept_decision_aggregation_strategy <= nrel_subdividing: ...
 (*
@@ -69,38 +70,48 @@ concept_decision_aggregation_strategy <= nrel_subdividing: ...
 concept_strategy_majority_vote
 <- sc_node_class;
 => nrel_main_idtf: [мажоритарное голосование] (* <- lang_ru;; *);;
+concept_strategy_majority_vote <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_weighted_voting
 <- sc_node_class;
 => nrel_main_idtf: [взвешенное голосование] (* <- lang_ru;; *);;
+concept_strategy_weighted_voting <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_argumentation_based
 <- sc_node_class;
 => nrel_main_idtf: [аргументационная агрегация] (* <- lang_ru;; *);;
+concept_strategy_argumentation_based <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_dempster_shafer
 <- sc_node_class;
 => nrel_main_idtf:
     [агрегация по Демпстеру-Шейферу] (* <- lang_ru;; *);;
+concept_strategy_dempster_shafer <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_trust_weighted
 <- sc_node_class;
 => nrel_main_idtf:
     [агрегация с учётом доверия] (* <- lang_ru;; *);;
+concept_strategy_trust_weighted <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_ontology_alignment_based
 <- sc_node_class;
 => nrel_main_idtf:
     [агрегация на основе онтологического выравнивания] (* <- lang_ru;; *);;
+concept_strategy_ontology_alignment_based <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_pareto_dominance
 <- sc_node_class;
 => nrel_main_idtf: [агрегация по доминированию Парето] (* <- lang_ru;; *);;
+concept_strategy_pareto_dominance <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_borda_count
 <- sc_node_class;
 => nrel_main_idtf: [Borda count] (* <- lang_ru;; *);;
+concept_strategy_borda_count <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_consensus_seeking
 <- sc_node_class;
 => nrel_main_idtf:
     [стратегия поиска консенсуса] (* <- lang_ru;; *);;
+concept_strategy_consensus_seeking <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_negotiation_based
 <- sc_node_class;
 => nrel_main_idtf:
     [агрегация на основе переговоров] (* <- lang_ru;; *);;
+concept_strategy_negotiation_based <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Аргумент и аргументационный каркас.
@@ -111,6 +122,7 @@ concept_decision_argument
 => nrel_main_idtf:
     [аргумент решения] (* <- lang_ru;; *);
     [decision argument] (* <- lang_en;; *);;
+concept_decision_argument <= nrel_inclusion: concept_entity_group_result;;
 
 concept_decision_argument <= nrel_subdividing: ...
 (*
@@ -123,22 +135,27 @@ concept_decision_argument <= nrel_subdividing: ...
 concept_argument_supporting
 <- sc_node_class;
 => nrel_main_idtf: [поддерживающий аргумент] (* <- lang_ru;; *);;
+concept_argument_supporting <= nrel_inclusion: concept_decision_argument;;
 concept_argument_counter
 <- sc_node_class;
 => nrel_main_idtf: [контраргумент] (* <- lang_ru;; *);;
+concept_argument_counter <= nrel_inclusion: concept_decision_argument;;
 concept_argument_rebuttal
 <- sc_node_class;
 => nrel_main_idtf: [опровергающий аргумент (rebuttal)] (* <- lang_ru;; *);;
+concept_argument_rebuttal <= nrel_inclusion: concept_decision_argument;;
 concept_argument_undercut
 <- sc_node_class;
 => nrel_main_idtf:
     [подрывающий аргумент (undercut)] (* <- lang_ru;; *);;
+concept_argument_undercut <= nrel_inclusion: concept_decision_argument;;
 
 concept_argumentation_framework
 <- sc_node_class;
 => nrel_main_idtf:
     [аргументационный каркас] (* <- lang_ru;; *);
     [argumentation framework] (* <- lang_en;; *);;
+concept_argumentation_framework <= nrel_inclusion: concept_entity_group_result;;
 
 definition -> definition_argumentation_framework: ...
 (*

@@ -27,6 +27,7 @@ concept_security_property
 => nrel_main_idtf:
     [свойство безопасности] (* <- lang_ru;; *);
     [security property] (* <- lang_en;; *);;
+concept_security_property <= nrel_inclusion: concept_entity_group_control;;
 
 concept_security_property <= nrel_subdividing: ...
 (*
@@ -62,6 +63,7 @@ concept_privacy_property
 => nrel_main_idtf:
     [свойство приватности] (* <- lang_ru;; *);
     [privacy property] (* <- lang_en;; *);;
+concept_privacy_property <= nrel_inclusion: concept_entity_group_control;;
 
 concept_privacy_property <= nrel_subdividing: ...
 (*
@@ -96,6 +98,7 @@ concept_security_incident
 => nrel_main_idtf:
     [инцидент безопасности] (* <- lang_ru;; *);
     [security incident] (* <- lang_en;; *);;
+concept_security_incident <= nrel_inclusion: concept_entity_group_control;;
 
 concept_security_incident <= nrel_subdividing: ...
 (*
@@ -126,11 +129,19 @@ concept_incident_elevation_of_privilege <- sc_node_class;
 // Политика контроля доступа.
 // ---------------------------------------------------------------------
 
+concept_access_policy
+<- sc_node_class;
+=> nrel_main_idtf:
+    [политика доступа] (* <- lang_ru;; *);
+    [access policy] (* <- lang_en;; *);;
+concept_access_policy <= nrel_inclusion: concept_entity_group_control;;
+
 concept_access_control_policy
 <- sc_node_class;
 => nrel_main_idtf:
     [политика контроля доступа] (* <- lang_ru;; *);
     [access control policy] (* <- lang_en;; *);;
+concept_access_control_policy <= nrel_inclusion: concept_access_policy;;
 
 concept_access_control_policy <= nrel_subdividing: ...
 (*
@@ -159,6 +170,7 @@ concept_personal_data
 => nrel_main_idtf:
     [персональные данные пользователя] (* <- lang_ru;; *);
     [personally identifiable information (PII)] (* <- lang_en;; *);;
+concept_personal_data <= nrel_inclusion: concept_entity_group_control;;
 
 concept_personal_data <= nrel_subdividing: ...
 (*

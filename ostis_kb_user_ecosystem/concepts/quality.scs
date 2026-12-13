@@ -21,6 +21,7 @@ concept_quality_indicator
 => nrel_main_idtf:
     [показатель качества] (* <- lang_ru;; *);
     [quality indicator] (* <- lang_en;; *);;
+concept_quality_indicator <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Показатели прозрачности.
@@ -31,6 +32,7 @@ concept_transparency_indicator
 => nrel_main_idtf:
     [показатель прозрачности взаимодействия] (* <- lang_ru;; *);
     [transparency indicator] (* <- lang_en;; *);;
+concept_transparency_indicator <= nrel_inclusion: concept_entity_group_control;;
 
 concept_transparency_indicator <= nrel_subdividing: ...
 (*
@@ -49,6 +51,7 @@ concept_pi_proc
 => nrel_metric_formula:
     [π_proc = |Proc^trace| / |Proc| — доля процессов, для которых
      зафиксированы провенансные отношения];;
+concept_pi_proc <= nrel_inclusion: concept_entity_group_control;;
 
 concept_pi_dec
 <- sc_node_class;
@@ -57,6 +60,7 @@ concept_pi_dec
 => nrel_idtf: [pi_dec];
 => nrel_metric_formula:
     [π_dec = |Dec^trace| / |Dec|];;
+concept_pi_dec <= nrel_inclusion: concept_entity_group_control;;
 
 concept_pi_data
 <- sc_node_class;
@@ -65,6 +69,7 @@ concept_pi_data
 => nrel_idtf: [pi_data];
 => nrel_metric_formula:
     [π_data = |Data^trace| / |Data|];;
+concept_pi_data <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_transparency_indicators: ...
 (*
@@ -90,6 +95,7 @@ definition -> definition_transparency_indicators: ...
 concept_model_metric
 <- sc_node_class;
 => nrel_main_idtf: [метрика модели] (* <- lang_ru;; *);;
+concept_model_metric <= nrel_inclusion: concept_entity_group_control;;
 
 concept_model_metric <= nrel_subdividing: ...
 (*
@@ -105,24 +111,31 @@ concept_model_metric <= nrel_subdividing: ...
 concept_metric_completeness
 <- sc_node_class;
 => nrel_main_idtf: [полнота онтологии] (* <- lang_ru;; *);;
+concept_metric_completeness <= nrel_inclusion: concept_entity_group_control;;
 concept_metric_consistency
 <- sc_node_class;
 => nrel_main_idtf: [непротиворечивость онтологии] (* <- lang_ru;; *);;
+concept_metric_consistency <= nrel_inclusion: concept_entity_group_control;;
 concept_metric_coverage
 <- sc_node_class;
 => nrel_main_idtf: [покрытие предметной области] (* <- lang_ru;; *);;
+concept_metric_coverage <= nrel_inclusion: concept_entity_group_control;;
 concept_metric_modularity
 <- sc_node_class;
 => nrel_main_idtf: [модульность онтологии] (* <- lang_ru;; *);;
+concept_metric_modularity <= nrel_inclusion: concept_entity_group_control;;
 concept_metric_reusability
 <- sc_node_class;
 => nrel_main_idtf: [переиспользуемость] (* <- lang_ru;; *);;
+concept_metric_reusability <= nrel_inclusion: concept_entity_group_control;;
 concept_metric_coupling
 <- sc_node_class;
 => nrel_main_idtf: [связность между модулями] (* <- lang_ru;; *);;
+concept_metric_coupling <= nrel_inclusion: concept_entity_group_control;;
 concept_metric_cohesion
 <- sc_node_class;
 => nrel_main_idtf: [внутренняя согласованность модуля] (* <- lang_ru;; *);;
+concept_metric_cohesion <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Служебное отношение для записи формулы метрики.

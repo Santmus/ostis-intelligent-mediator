@@ -25,6 +25,7 @@ concept_provenance_record
 => nrel_main_idtf:
     [провенансная запись] (* <- lang_ru;; *);
     [provenance record] (* <- lang_en;; *);;
+concept_provenance_record <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_provenance_record: ...
 (*
@@ -53,16 +54,19 @@ concept_prov_entity
 <- sc_node_class;
 => nrel_main_idtf: [provenance-entity] (* <- lang_ru;; *);
 => nrel_main_idtf: [PROV Entity] (* <- lang_en;; *);;
+concept_prov_entity <= nrel_inclusion: concept_entity_group_control;;
 
 concept_prov_activity
 <- sc_node_class;
 => nrel_main_idtf: [provenance-activity] (* <- lang_ru;; *);
 => nrel_main_idtf: [PROV Activity] (* <- lang_en;; *);;
+concept_prov_activity <= nrel_inclusion: concept_entity_group_control;;
 
 concept_prov_agent
 <- sc_node_class;
 => nrel_main_idtf: [provenance-agent] (* <- lang_ru;; *);
 => nrel_main_idtf: [PROV Agent] (* <- lang_en;; *);;
+concept_prov_agent <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // PROV-O отношения (адаптированные под SC-код).
@@ -122,6 +126,7 @@ concept_provenance_template
 => nrel_main_idtf:
     [шаблон фиксации провенанса] (* <- lang_ru;; *);
     [provenance template] (* <- lang_en;; *);;
+concept_provenance_template <= nrel_inclusion: concept_entity_group_control;;
 
 concept_provenance_template <= nrel_subdividing: ...
 (*
@@ -136,18 +141,24 @@ concept_provenance_template <= nrel_subdividing: ...
 concept_template_request_provenance
 <- sc_node_class;
 => nrel_main_idtf: [шаблон провенанса запроса] (* <- lang_ru;; *);;
+concept_template_request_provenance <= nrel_inclusion: concept_entity_group_control;;
 concept_template_subtask_provenance
 <- sc_node_class;
 => nrel_main_idtf: [шаблон провенанса подзадачи] (* <- lang_ru;; *);;
+concept_template_subtask_provenance <= nrel_inclusion: concept_entity_group_control;;
 concept_template_result_provenance
 <- sc_node_class;
 => nrel_main_idtf: [шаблон провенанса результата] (* <- lang_ru;; *);;
+concept_template_result_provenance <= nrel_inclusion: concept_entity_group_control;;
 concept_template_integration_provenance
 <- sc_node_class;
 => nrel_main_idtf: [шаблон провенанса интеграции] (* <- lang_ru;; *);;
+concept_template_integration_provenance <= nrel_inclusion: concept_entity_group_control;;
 concept_template_explanation_provenance
 <- sc_node_class;
 => nrel_main_idtf: [шаблон провенанса объяснения] (* <- lang_ru;; *);;
+concept_template_explanation_provenance <= nrel_inclusion: concept_entity_group_control;;
 concept_template_decision_provenance
 <- sc_node_class;
 => nrel_main_idtf: [шаблон провенанса решения] (* <- lang_ru;; *);;
+concept_template_decision_provenance <= nrel_inclusion: concept_entity_group_control;;

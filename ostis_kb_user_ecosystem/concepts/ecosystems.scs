@@ -27,6 +27,7 @@ concept_intelligent_ecosystem
 => nrel_main_idtf:
     [интеллектуальная экосистема] (* <- lang_ru;; *);
     [intelligent ecosystem] (* <- lang_en;; *);;
+concept_intelligent_ecosystem <= nrel_inclusion: concept_ecosystem_component;;
 
 definition -> definition_intelligent_ecosystem: ...
 (*
@@ -59,6 +60,7 @@ concept_ecosystem_component
 => nrel_main_idtf:
     [компонент интеллектуальной экосистемы] (* <- lang_ru;; *);
     [ecosystem component] (* <- lang_en;; *);;
+concept_ecosystem_component <= nrel_inclusion: concept_entity_group_participant;;
 
 concept_ecosystem_component <= nrel_subdividing: ...
 (*
@@ -78,6 +80,7 @@ concept_human_in_the_loop_component
 => nrel_main_idtf:
     [человек в контуре обработки] (* <- lang_ru;; *);
     [human-in-the-loop component] (* <- lang_en;; *);;
+concept_human_in_the_loop_component <= nrel_inclusion: concept_ecosystem_component;;
 
 // ---------------------------------------------------------------------
 // Семантическое пространство и общая семантическая память.
@@ -88,6 +91,7 @@ concept_semantic_space
 => nrel_main_idtf:
     [семантическое пространство] (* <- lang_ru;; *);
     [semantic space] (* <- lang_en;; *);;
+concept_semantic_space <= nrel_inclusion: concept_intelligent_ecosystem;;
 
 definition -> definition_semantic_space: ...
 (*
@@ -152,19 +156,24 @@ concept_federated_knowledge_base <= nrel_subdividing: ...
 concept_domain_kb
 <- sc_node_class;
 => nrel_main_idtf: [предметная база знаний] (* <- lang_ru;; *);;
+concept_domain_kb <= nrel_inclusion: concept_knowledge_source;;
 concept_task_kb
 <- sc_node_class;
 => nrel_main_idtf: [задачная база знаний] (* <- lang_ru;; *);;
+concept_task_kb <= nrel_inclusion: concept_knowledge_source;;
 concept_agent_kb
 <- sc_node_class;
 => nrel_main_idtf: [агентная база знаний] (* <- lang_ru;; *);;
+concept_agent_kb <= nrel_inclusion: concept_knowledge_source;;
 concept_context_kb
 <- sc_node_class;
 => nrel_main_idtf: [контекстная база знаний] (* <- lang_ru;; *);;
+concept_context_kb <= nrel_inclusion: concept_knowledge_source;;
 concept_foundational_kb
 <- sc_node_class;
 => nrel_main_idtf:
     [foundational-уровневая база знаний] (* <- lang_ru;; *);;
+concept_foundational_kb <= nrel_inclusion: concept_knowledge_source;;
 
 // ---------------------------------------------------------------------
 // Состояние экосистемы — необходимо для системного контекста C_s.
@@ -175,6 +184,7 @@ concept_ecosystem_state
 => nrel_main_idtf:
     [состояние интеллектуальной экосистемы] (* <- lang_ru;; *);
     [intelligent ecosystem state] (* <- lang_en;; *);;
+concept_ecosystem_state <= nrel_inclusion: concept_entity_group_context;;
 
 concept_ecosystem_state <= nrel_subdividing: ...
 (*
@@ -189,23 +199,28 @@ concept_available_components_state
 <- sc_node_class;
 => nrel_main_idtf:
     [состояние доступных компонентов] (* <- lang_ru;; *);;
+concept_available_components_state <= nrel_inclusion: concept_entity_group_context;;
 
 concept_resource_distribution_state
 <- sc_node_class;
 => nrel_main_idtf:
     [состояние распределения ресурсов] (* <- lang_ru;; *);;
+concept_resource_distribution_state <= nrel_inclusion: concept_entity_group_context;;
 
 concept_load_state
 <- sc_node_class;
 => nrel_main_idtf: [состояние нагрузки экосистемы] (* <- lang_ru;; *);;
+concept_load_state <= nrel_inclusion: concept_entity_group_context;;
 
 concept_topology_state
 <- sc_node_class;
 => nrel_main_idtf: [состояние топологии экосистемы] (* <- lang_ru;; *);;
+concept_topology_state <= nrel_inclusion: concept_entity_group_context;;
 
 concept_security_state
 <- sc_node_class;
 => nrel_main_idtf: [состояние политики безопасности] (* <- lang_ru;; *);;
+concept_security_state <= nrel_inclusion: concept_entity_group_context;;
 
 // ---------------------------------------------------------------------
 // Топ-уровневое ограничение: каждая экосистема обладает sc-памятью.

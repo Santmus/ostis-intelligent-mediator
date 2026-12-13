@@ -75,7 +75,10 @@ concept_capability_profile <= nrel_subdividing: ...
 *);;
 
 // ---------------------------------------------------------------------
-// Класс задач T_s.
+// Класс задач T_s — предметно-нейтральная 4-уровневая таксономия
+// (TaskTypeTaxonomy Commission, Вариант А, ратификация В-1 13.12.2026).
+// Локальный корень sim_T: depth(concept_task_type) = 1.
+// Предметные специализации подключаются с уровня 5+ через nrel_inclusion.
 // ---------------------------------------------------------------------
 
 concept_task_type
@@ -84,55 +87,233 @@ concept_task_type
     [тип решаемой задачи] (* <- lang_ru;; *);
     [task type T_s] (* <- lang_en;; *);
 => nrel_idtf: [T_s];;
+concept_task_type <= nrel_inclusion: concept_entity_group_participant;;
 
 concept_task_type <= nrel_subdividing: ...
 (*
-    -> concept_task_type_interpretation;
-       concept_task_type_search;
-       concept_task_type_classification;
-       concept_task_type_regression;
-       concept_task_type_segmentation;
-       concept_task_type_planning;
-       concept_task_type_optimization;
-       concept_task_type_recommendation;
+    => nrel_main_idtf: [Когнитивно-функциональные классы задач] (* <- lang_ru;; *);;
+    -> concept_task_type_perception_recognition;
+       concept_task_type_knowledge_inference;
+       concept_task_type_decision_optimization;
+       concept_task_type_language_communication;
+       concept_task_type_explanation_argumentation;;
+*);;
+
+concept_task_type_perception_recognition
+<- sc_node_class;
+=> nrel_main_idtf: [класс задач: восприятие и распознавание] (* <- lang_ru;; *);
+=> nrel_main_idtf: [perception and recognition tasks] (* <- lang_en;; *);;
+concept_task_type_perception_recognition <= nrel_inclusion: concept_task_type;;
+concept_task_type_perception_recognition <= nrel_subdividing: ...
+(*
+    -> concept_task_type_classification;
+       concept_task_type_segmentation;;
+*);;
+
+concept_task_type_knowledge_inference
+<- sc_node_class;
+=> nrel_main_idtf: [класс задач: вывод знаний и оценивание] (* <- lang_ru;; *);
+=> nrel_main_idtf: [knowledge inference and estimation tasks] (* <- lang_en;; *);;
+concept_task_type_knowledge_inference <= nrel_inclusion: concept_task_type;;
+concept_task_type_knowledge_inference <= nrel_subdividing: ...
+(*
+    -> concept_task_type_estimation_prediction;
        concept_task_type_diagnosis;
-       concept_task_type_explanation;
-       concept_task_type_estimation;;
+       concept_task_type_search;;
+*);;
+
+concept_task_type_decision_optimization
+<- sc_node_class;
+=> nrel_main_idtf: [класс задач: принятие решений и оптимизация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [decision and optimization tasks] (* <- lang_en;; *);;
+concept_task_type_decision_optimization <= nrel_inclusion: concept_task_type;;
+concept_task_type_decision_optimization <= nrel_subdividing: ...
+(*
+    -> concept_task_type_planning;
+       concept_task_type_optimization;
+       concept_task_type_recommendation;;
+*);;
+
+concept_task_type_language_communication
+<- sc_node_class;
+=> nrel_main_idtf: [класс задач: языковая интерпретация и коммуникация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [language and communication tasks] (* <- lang_en;; *);;
+concept_task_type_language_communication <= nrel_inclusion: concept_task_type;;
+concept_task_type_language_communication <= nrel_subdividing: ...
+(*
+    -> concept_task_type_interpretation;;
+*);;
+
+concept_task_type_explanation_argumentation
+<- sc_node_class;
+=> nrel_main_idtf: [класс задач: объяснение и аргументация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [explanation and argumentation tasks] (* <- lang_en;; *);;
+concept_task_type_explanation_argumentation <= nrel_inclusion: concept_task_type;;
+concept_task_type_explanation_argumentation <= nrel_subdividing: ...
+(*
+    -> concept_task_type_explanation;;
+*);;
+
+concept_task_type_estimation_prediction
+<- sc_node_class;
+=> nrel_main_idtf: [подкласс задач: оценивание и прогнозирование] (* <- lang_ru;; *);
+=> nrel_main_idtf: [estimation and prediction tasks] (* <- lang_en;; *);;
+concept_task_type_estimation_prediction <= nrel_inclusion: concept_task_type_knowledge_inference;;
+concept_task_type_estimation_prediction <= nrel_subdividing: ...
+(*
+    -> concept_task_type_estimation;
+       concept_task_type_regression;;
 *);;
 
 concept_task_type_interpretation
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: интерпретация] (* <- lang_ru;; *);;
+concept_task_type_interpretation <= nrel_inclusion: concept_task_type_language_communication;;
 concept_task_type_search
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: семантический поиск] (* <- lang_ru;; *);;
+concept_task_type_search <= nrel_inclusion: concept_task_type_knowledge_inference;;
 concept_task_type_classification
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: классификация] (* <- lang_ru;; *);;
+concept_task_type_classification <= nrel_inclusion: concept_task_type_perception_recognition;;
 concept_task_type_regression
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: регрессия] (* <- lang_ru;; *);;
+concept_task_type_regression <= nrel_inclusion: concept_task_type_estimation_prediction;;
 concept_task_type_segmentation
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: сегментация] (* <- lang_ru;; *);;
+concept_task_type_segmentation <= nrel_inclusion: concept_task_type_perception_recognition;;
 concept_task_type_planning
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: планирование] (* <- lang_ru;; *);;
+concept_task_type_planning <= nrel_inclusion: concept_task_type_decision_optimization;;
 concept_task_type_optimization
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: оптимизация] (* <- lang_ru;; *);;
+concept_task_type_optimization <= nrel_inclusion: concept_task_type_decision_optimization;;
 concept_task_type_recommendation
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: рекомендация] (* <- lang_ru;; *);;
+concept_task_type_recommendation <= nrel_inclusion: concept_task_type_decision_optimization;;
 concept_task_type_diagnosis
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: диагностика] (* <- lang_ru;; *);;
+concept_task_type_diagnosis <= nrel_inclusion: concept_task_type_knowledge_inference;;
 concept_task_type_explanation
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: объяснение] (* <- lang_ru;; *);;
+concept_task_type_explanation <= nrel_inclusion: concept_task_type_explanation_argumentation;;
 concept_task_type_estimation
 <- sc_node_class;
 => nrel_main_idtf: [тип задачи: оценка] (* <- lang_ru;; *);;
+concept_task_type_estimation <= nrel_inclusion: concept_task_type_estimation_prediction;;
+
+// Уровень 4 — предметно-нейтральные методические подтипы.
+
+concept_task_type_binary_classification
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: бинарная классификация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [binary classification] (* <- lang_en;; *);;
+concept_task_type_binary_classification <= nrel_inclusion: concept_task_type_classification;;
+concept_task_type_multiclass_classification
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: многоклассовая классификация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [multiclass classification] (* <- lang_en;; *);;
+concept_task_type_multiclass_classification <= nrel_inclusion: concept_task_type_classification;;
+concept_task_type_anomaly_detection
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: обнаружение аномалий] (* <- lang_ru;; *);
+=> nrel_main_idtf: [anomaly detection] (* <- lang_en;; *);;
+concept_task_type_anomaly_detection <= nrel_inclusion: concept_task_type_classification;;
+
+concept_task_type_image_segmentation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: сегментация изображений] (* <- lang_ru;; *);
+=> nrel_main_idtf: [image segmentation] (* <- lang_en;; *);;
+concept_task_type_image_segmentation <= nrel_inclusion: concept_task_type_segmentation;;
+concept_task_type_sequence_segmentation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: сегментация последовательностей] (* <- lang_ru;; *);
+=> nrel_main_idtf: [sequence segmentation] (* <- lang_en;; *);;
+concept_task_type_sequence_segmentation <= nrel_inclusion: concept_task_type_segmentation;;
+
+concept_task_type_parametric_estimation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: параметрическое оценивание] (* <- lang_ru;; *);
+=> nrel_main_idtf: [parametric estimation] (* <- lang_en;; *);;
+concept_task_type_parametric_estimation <= nrel_inclusion: concept_task_type_estimation;;
+concept_task_type_nonparametric_estimation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: непараметрическое оценивание] (* <- lang_ru;; *);
+=> nrel_main_idtf: [nonparametric estimation] (* <- lang_en;; *);;
+concept_task_type_nonparametric_estimation <= nrel_inclusion: concept_task_type_estimation;;
+
+concept_task_type_linear_regression
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: линейная регрессия] (* <- lang_ru;; *);
+=> nrel_main_idtf: [linear regression] (* <- lang_en;; *);;
+concept_task_type_linear_regression <= nrel_inclusion: concept_task_type_regression;;
+concept_task_type_nonlinear_regression
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: нелинейная регрессия] (* <- lang_ru;; *);
+=> nrel_main_idtf: [nonlinear regression] (* <- lang_en;; *);;
+concept_task_type_nonlinear_regression <= nrel_inclusion: concept_task_type_regression;;
+
+concept_task_type_sequential_planning
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: последовательное планирование] (* <- lang_ru;; *);
+=> nrel_main_idtf: [sequential planning] (* <- lang_en;; *);;
+concept_task_type_sequential_planning <= nrel_inclusion: concept_task_type_planning;;
+concept_task_type_resource_constrained_planning
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: планирование при ресурсных ограничениях] (* <- lang_ru;; *);
+=> nrel_main_idtf: [resource-constrained planning] (* <- lang_en;; *);;
+concept_task_type_resource_constrained_planning <= nrel_inclusion: concept_task_type_planning;;
+
+concept_task_type_single_objective_optimization
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: однокритериальная оптимизация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [single-objective optimization] (* <- lang_en;; *);;
+concept_task_type_single_objective_optimization <= nrel_inclusion: concept_task_type_optimization;;
+concept_task_type_multiobjective_optimization
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: многокритериальная оптимизация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [multiobjective optimization] (* <- lang_en;; *);;
+concept_task_type_multiobjective_optimization <= nrel_inclusion: concept_task_type_optimization;;
+
+concept_task_type_exact_search
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: точный поиск] (* <- lang_ru;; *);
+=> nrel_main_idtf: [exact search] (* <- lang_en;; *);;
+concept_task_type_exact_search <= nrel_inclusion: concept_task_type_search;;
+concept_task_type_semantic_search
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: семантический поиск по смыслу] (* <- lang_ru;; *);
+=> nrel_main_idtf: [semantic similarity search] (* <- lang_en;; *);;
+concept_task_type_semantic_search <= nrel_inclusion: concept_task_type_search;;
+
+concept_task_type_local_explanation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: локальное объяснение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [local explanation] (* <- lang_en;; *);;
+concept_task_type_local_explanation <= nrel_inclusion: concept_task_type_explanation;;
+concept_task_type_global_explanation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: глобальное объяснение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [global explanation] (* <- lang_en;; *);;
+concept_task_type_global_explanation <= nrel_inclusion: concept_task_type_explanation;;
+concept_task_type_contrastive_explanation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: контрастивное объяснение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [contrastive explanation] (* <- lang_en;; *);;
+concept_task_type_contrastive_explanation <= nrel_inclusion: concept_task_type_explanation;;
+concept_task_type_counterfactual_explanation
+<- sc_node_class;
+=> nrel_main_idtf: [подтип: контрфактическое объяснение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [counterfactual explanation] (* <- lang_en;; *);;
+concept_task_type_counterfactual_explanation <= nrel_inclusion: concept_task_type_explanation;;
 
 // ---------------------------------------------------------------------
 // Сигнатуры входов и выходов In_s, Out_s.
@@ -143,12 +324,14 @@ concept_input_signature
 => nrel_main_idtf: [сигнатура входных данных] (* <- lang_ru;; *);
 => nrel_main_idtf: [input signature] (* <- lang_en;; *);
 => nrel_idtf: [In_s];;
+concept_input_signature <= nrel_inclusion: concept_capability_profile;;
 
 concept_output_signature
 <- sc_node_class;
 => nrel_main_idtf: [сигнатура выходных данных] (* <- lang_ru;; *);
 => nrel_main_idtf: [output signature] (* <- lang_en;; *);
 => nrel_idtf: [Out_s];;
+concept_output_signature <= nrel_inclusion: concept_capability_profile;;
 
 // ---------------------------------------------------------------------
 // Пред- и постусловия Pre_s, Post_s.
@@ -159,12 +342,14 @@ concept_precondition
 => nrel_main_idtf: [предусловие] (* <- lang_ru;; *);
 => nrel_main_idtf: [precondition] (* <- lang_en;; *);
 => nrel_idtf: [Pre_s];;
+concept_precondition <= nrel_inclusion: concept_capability_profile;;
 
 concept_postcondition
 <- sc_node_class;
 => nrel_main_idtf: [постусловие] (* <- lang_ru;; *);
 => nrel_main_idtf: [postcondition] (* <- lang_en;; *);
 => nrel_idtf: [Post_s];;
+concept_postcondition <= nrel_inclusion: concept_capability_profile;;
 
 // ---------------------------------------------------------------------
 // Вектор показателей качества Q_s.
@@ -176,6 +361,7 @@ concept_qos_descriptor
     [показатели качества обработки] (* <- lang_ru;; *);
     [quality of service descriptor] (* <- lang_en;; *);
 => nrel_idtf: [Q_s];;
+concept_qos_descriptor <= nrel_inclusion: concept_capability_profile;;
 
 concept_qos_descriptor <= nrel_subdividing: ...
 (*
@@ -194,24 +380,31 @@ concept_qos_descriptor <= nrel_subdividing: ...
 concept_qos_accuracy
 <- sc_node_class;
 => nrel_main_idtf: [показатель точности] (* <- lang_ru;; *);;
+concept_qos_accuracy <= nrel_inclusion: concept_capability_profile;;
 concept_qos_latency
 <- sc_node_class;
 => nrel_main_idtf: [показатель латентности] (* <- lang_ru;; *);;
+concept_qos_latency <= nrel_inclusion: concept_capability_profile;;
 concept_qos_cost
 <- sc_node_class;
 => nrel_main_idtf: [показатель стоимости] (* <- lang_ru;; *);;
+concept_qos_cost <= nrel_inclusion: concept_capability_profile;;
 concept_qos_energy_consumption
 <- sc_node_class;
 => nrel_main_idtf: [показатель энергопотребления] (* <- lang_ru;; *);;
+concept_qos_energy_consumption <= nrel_inclusion: concept_capability_profile;;
 concept_qos_explainability
 <- sc_node_class;
 => nrel_main_idtf: [показатель объяснимости] (* <- lang_ru;; *);;
+concept_qos_explainability <= nrel_inclusion: concept_capability_profile;;
 concept_qos_robustness
 <- sc_node_class;
 => nrel_main_idtf: [показатель робастности] (* <- lang_ru;; *);;
+concept_qos_robustness <= nrel_inclusion: concept_capability_profile;;
 concept_qos_privacy
 <- sc_node_class;
 => nrel_main_idtf: [показатель приватности] (* <- lang_ru;; *);;
+concept_qos_privacy <= nrel_inclusion: concept_capability_profile;;
 
 // ---------------------------------------------------------------------
 // Зависимости от источников знаний K_s и ресурсные ограничения L_s.
@@ -223,6 +416,7 @@ concept_knowledge_dependency
     [зависимость от источника знаний] (* <- lang_ru;; *);
     [knowledge dependency] (* <- lang_en;; *);
 => nrel_idtf: [K_s];;
+concept_knowledge_dependency <= nrel_inclusion: concept_capability_profile;;
 
 concept_resource_constraint
 <- sc_node_class;
@@ -230,6 +424,7 @@ concept_resource_constraint
     [ресурсное / временное / контекстное ограничение] (* <- lang_ru;; *);
     [resource constraint] (* <- lang_en;; *);
 => nrel_idtf: [L_s];;
+concept_resource_constraint <= nrel_inclusion: concept_entity_group_context;;
 
 concept_resource_constraint <= nrel_subdividing: ...
 (*
@@ -245,26 +440,33 @@ concept_resource_constraint <= nrel_subdividing: ...
 concept_constraint_cpu
 <- sc_node_class;
 => nrel_main_idtf: [ограничение CPU] (* <- lang_ru;; *);;
+concept_constraint_cpu <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_memory
 <- sc_node_class;
 => nrel_main_idtf: [ограничение памяти] (* <- lang_ru;; *);;
+concept_constraint_memory <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_gpu
 <- sc_node_class;
 => nrel_main_idtf: [ограничение GPU] (* <- lang_ru;; *);;
+concept_constraint_gpu <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_network
 <- sc_node_class;
 => nrel_main_idtf: [ограничение сетевой полосы] (* <- lang_ru;; *);;
+concept_constraint_network <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_time_window
 <- sc_node_class;
 => nrel_main_idtf: [временное окно доступности] (* <- lang_ru;; *);;
+concept_constraint_time_window <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_context_scope
 <- sc_node_class;
 => nrel_main_idtf:
     [контекстная область применимости] (* <- lang_ru;; *);;
+concept_constraint_context_scope <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_data_residency
 <- sc_node_class;
 => nrel_main_idtf:
     [ограничение по местоположению данных] (* <- lang_ru;; *);;
+concept_constraint_data_residency <= nrel_inclusion: concept_entity_group_context;;
 
 // ---------------------------------------------------------------------
 // Семантическая применимость match и таксономическое сходство sim_T.
@@ -275,6 +477,7 @@ concept_capability_match_function
 => nrel_main_idtf:
     [функция семантической применимости match(σ, s | C)] (* <- lang_ru;; *);
     [capability match function] (* <- lang_en;; *);;
+concept_capability_match_function <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_capability_match: ...
 (*
@@ -300,6 +503,7 @@ concept_task_type_similarity_function
 => nrel_main_idtf:
     [функция таксономического сходства sim_T] (* <- lang_ru;; *);
     [task type similarity function] (* <- lang_en;; *);;
+concept_task_type_similarity_function <= nrel_inclusion: concept_entity_group_control;;
 
 action_compute_sim_type
 <- sc_node_class;

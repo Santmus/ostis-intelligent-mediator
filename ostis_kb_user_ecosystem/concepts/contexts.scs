@@ -69,30 +69,35 @@ concept_goal_context
 => nrel_main_idtf: [целевой контекст] (* <- lang_ru;; *);
 => nrel_main_idtf: [goal context] (* <- lang_en;; *);
 => nrel_idtf: [C_g];;
+concept_goal_context <= nrel_inclusion: concept_interaction_context;;
 
 concept_history_context
 <- sc_node_class;
 => nrel_main_idtf: [исторический контекст] (* <- lang_ru;; *);
 => nrel_main_idtf: [history context] (* <- lang_en;; *);
 => nrel_idtf: [C_h];;
+concept_history_context <= nrel_inclusion: concept_interaction_context;;
 
 concept_system_context
 <- sc_node_class;
 => nrel_main_idtf: [системный контекст] (* <- lang_ru;; *);
 => nrel_main_idtf: [system context] (* <- lang_en;; *);
 => nrel_idtf: [C_s];;
+concept_system_context <= nrel_inclusion: concept_interaction_context;;
 
 concept_domain_context
 <- sc_node_class;
 => nrel_main_idtf: [предметный контекст] (* <- lang_ru;; *);
 => nrel_main_idtf: [domain context] (* <- lang_en;; *);
 => nrel_idtf: [C_d];;
+concept_domain_context <= nrel_inclusion: concept_interaction_context;;
 
 concept_user_situation_context
 <- sc_node_class;
 => nrel_main_idtf: [ситуационный контекст пользователя] (* <- lang_ru;; *);
 => nrel_main_idtf: [user situation context] (* <- lang_en;; *);
 => nrel_idtf: [C_u];;
+concept_user_situation_context <= nrel_inclusion: concept_interaction_context;;
 
 // Подклассы-флаги: конкретный экземпляр C_u, свидетельствующий об
 // ограничении визуального восприятия пользователя (rules/rules_user_adaptation.scs
@@ -140,6 +145,7 @@ concept_context_compatibility_function
 => nrel_main_idtf:
     [функция контекстной совместимости ctx_compat(C, s)] (* <- lang_ru;; *);
     [context compatibility function] (* <- lang_en;; *);;
+concept_context_compatibility_function <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_ctx_compat: ...
 (*
@@ -185,6 +191,7 @@ concept_interaction_event
 <- sc_node_class;
 => nrel_main_idtf: [событие взаимодействия] (* <- lang_ru;; *);
 => nrel_main_idtf: [interaction event] (* <- lang_en;; *);;
+concept_interaction_event <= nrel_inclusion: concept_entity_group_process;;
 
 concept_interaction_event <= nrel_subdividing: ...
 (*
@@ -199,21 +206,27 @@ concept_interaction_event <= nrel_subdividing: ...
 concept_event_user_action
 <- sc_node_class;
 => nrel_main_idtf: [событие: действие пользователя] (* <- lang_ru;; *);;
+concept_event_user_action <= nrel_inclusion: concept_entity_group_process;;
 concept_event_system_action
 <- sc_node_class;
 => nrel_main_idtf: [событие: действие системы] (* <- lang_ru;; *);;
+concept_event_system_action <= nrel_inclusion: concept_entity_group_process;;
 concept_event_external_signal
 <- sc_node_class;
 => nrel_main_idtf: [событие: внешний сигнал] (* <- lang_ru;; *);;
+concept_event_external_signal <= nrel_inclusion: concept_entity_group_process;;
 concept_event_resource_change
 <- sc_node_class;
 => nrel_main_idtf: [событие: изменение ресурсов] (* <- lang_ru;; *);;
+concept_event_resource_change <= nrel_inclusion: concept_entity_group_process;;
 concept_event_constraint_violation
 <- sc_node_class;
 => nrel_main_idtf: [событие: нарушение ограничения] (* <- lang_ru;; *);;
+concept_event_constraint_violation <= nrel_inclusion: concept_entity_group_process;;
 concept_event_feedback_received
 <- sc_node_class;
 => nrel_main_idtf: [событие: получение обратной связи] (* <- lang_ru;; *);;
+concept_event_feedback_received <= nrel_inclusion: concept_entity_group_process;;
 
 // ---------------------------------------------------------------------
 // Гипотезы и отношения эволюции контекста.
@@ -223,6 +236,7 @@ concept_hypothesis
 <- sc_node_class;
 => nrel_main_idtf: [гипотеза] (* <- lang_ru;; *);
 => nrel_main_idtf: [hypothesis] (* <- lang_en;; *);;
+concept_hypothesis <= nrel_inclusion: concept_entity_group_context;;
 
 concept_context_hypothesis
 <- sc_node_class;

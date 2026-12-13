@@ -31,6 +31,7 @@ concept_interaction_participant
 => nrel_main_idtf:
     [участник взаимодействия] (* <- lang_ru;; *);
     [interaction participant] (* <- lang_en;; *);;
+concept_interaction_participant <= nrel_inclusion: concept_entity_group_participant;;
 
 concept_interaction_participant <= nrel_subdividing: ...
 (*
@@ -67,21 +68,27 @@ concept_goal <= nrel_subdividing: ...
 concept_goal_informational
 <- sc_node_class;
 => nrel_main_idtf: [информационная цель] (* <- lang_ru;; *);;
+concept_goal_informational <= nrel_inclusion: concept_goal;;
 concept_goal_decisional
 <- sc_node_class;
 => nrel_main_idtf: [решенческая цель] (* <- lang_ru;; *);;
+concept_goal_decisional <= nrel_inclusion: concept_goal;;
 concept_goal_explanatory
 <- sc_node_class;
 => nrel_main_idtf: [объяснительная цель] (* <- lang_ru;; *);;
+concept_goal_explanatory <= nrel_inclusion: concept_goal;;
 concept_goal_optimizational
 <- sc_node_class;
 => nrel_main_idtf: [оптимизационная цель] (* <- lang_ru;; *);;
+concept_goal_optimizational <= nrel_inclusion: concept_goal;;
 concept_goal_diagnostic
 <- sc_node_class;
 => nrel_main_idtf: [диагностическая цель] (* <- lang_ru;; *);;
+concept_goal_diagnostic <= nrel_inclusion: concept_goal;;
 concept_goal_educational
 <- sc_node_class;
 => nrel_main_idtf: [образовательная цель] (* <- lang_ru;; *);;
+concept_goal_educational <= nrel_inclusion: concept_goal;;
 
 // ---------------------------------------------------------------------
 // Абстрактный класс сущности взаимодействия.
@@ -257,25 +264,32 @@ concept_user_request <= nrel_subdividing: ...
 concept_request_information
 <- sc_node_class;
 => nrel_main_idtf: [информационный запрос] (* <- lang_ru;; *);;
+concept_request_information <= nrel_inclusion: concept_user_request;;
 concept_request_recommendation
 <- sc_node_class;
 => nrel_main_idtf: [запрос-рекомендация] (* <- lang_ru;; *);;
+concept_request_recommendation <= nrel_inclusion: concept_user_request;;
 concept_request_decision_support
 <- sc_node_class;
 => nrel_main_idtf:
     [запрос поддержки принятия решения] (* <- lang_ru;; *);;
+concept_request_decision_support <= nrel_inclusion: concept_user_request;;
 concept_request_explanation
 <- sc_node_class;
 => nrel_main_idtf: [запрос-объяснение] (* <- lang_ru;; *);;
+concept_request_explanation <= nrel_inclusion: concept_user_request;;
 concept_request_diagnostic
 <- sc_node_class;
 => nrel_main_idtf: [диагностический запрос] (* <- lang_ru;; *);;
+concept_request_diagnostic <= nrel_inclusion: concept_user_request;;
 concept_request_optimization
 <- sc_node_class;
 => nrel_main_idtf: [оптимизационный запрос] (* <- lang_ru;; *);;
+concept_request_optimization <= nrel_inclusion: concept_user_request;;
 concept_request_education
 <- sc_node_class;
 => nrel_main_idtf: [образовательный запрос] (* <- lang_ru;; *);;
+concept_request_education <= nrel_inclusion: concept_user_request;;
 
 // ---------------------------------------------------------------------
 // Намерение (Intent) — интерпретация запроса в понятиях онтологии,
@@ -321,12 +335,14 @@ concept_intent_object
 => nrel_main_idtf:
     [объект предметной области намерения] (* <- lang_ru;; *);
     [intent domain object] (* <- lang_en;; *);;
+concept_intent_object <= nrel_inclusion: concept_intent;;
 
 concept_intent_constraint
 <- sc_node_class;
 => nrel_main_idtf:
     [ограничение намерения] (* <- lang_ru;; *);
     [intent constraint] (* <- lang_en;; *);;
+concept_intent_constraint <= nrel_inclusion: concept_intent;;
 
 definition -> definition_intent_constraint: ...
 (*
@@ -360,31 +376,39 @@ concept_intent_constraint <= nrel_subdividing: ...
 concept_constraint_result_format
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: форма представления] (* <- lang_ru;; *);;
+concept_constraint_result_format <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_deadline
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: срок получения] (* <- lang_ru;; *);;
+concept_constraint_deadline <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_detail_level
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: степень детализации] (* <- lang_ru;; *);;
+concept_constraint_detail_level <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_required_confidence
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: требуемая достоверность] (* <- lang_ru;; *);;
+concept_constraint_required_confidence <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_explainability
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: объяснимость] (* <- lang_ru;; *);;
+concept_constraint_explainability <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_confidentiality
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: конфиденциальность] (* <- lang_ru;; *);;
+concept_constraint_confidentiality <= nrel_inclusion: concept_entity_group_context;;
 concept_constraint_autonomy_level
 <- sc_node_class;
 => nrel_main_idtf: [ограничение: допустимый уровень автономности]
     (* <- lang_ru;; *);;
+concept_constraint_autonomy_level <= nrel_inclusion: concept_entity_group_context;;
 
 concept_expected_result_type
 <- sc_node_class;
 => nrel_main_idtf:
     [требуемый тип результата] (* <- lang_ru;; *);
     [expected result type] (* <- lang_en;; *);;
+concept_expected_result_type <= nrel_inclusion: concept_intent;;
 
 // ---------------------------------------------------------------------
 // Результат обработки и интегрированный результат.
@@ -429,12 +453,15 @@ concept_processing_result <= nrel_subdividing: ...
 concept_partial_result
 <- sc_node_class;
 => nrel_main_idtf: [частичный результат] (* <- lang_ru;; *);;
+concept_partial_result <= nrel_inclusion: concept_processing_result;;
 concept_intermediate_result
 <- sc_node_class;
 => nrel_main_idtf: [промежуточный результат] (* <- lang_ru;; *);;
+concept_intermediate_result <= nrel_inclusion: concept_processing_result;;
 concept_alternative_result
 <- sc_node_class;
 => nrel_main_idtf: [альтернативный результат] (* <- lang_ru;; *);;
+concept_alternative_result <= nrel_inclusion: concept_processing_result;;
 
 concept_integrated_result
 <- sc_node_class;
@@ -475,28 +502,34 @@ concept_semantic_inconsistency
 => nrel_main_idtf: [семантическая несогласованность] (* <- lang_ru;; *);
 => nrel_main_idtf: [semantic inconsistency] (* <- lang_en;; *);
 <= nrel_inclusion: concept_result_conflict;;
+concept_semantic_inconsistency <= nrel_inclusion: concept_result_conflict;;
 
 concept_logical_contradiction
 <- sc_node_class;
 => nrel_main_idtf: [логическое противоречие] (* <- lang_ru;; *);
 => nrel_main_idtf: [logical contradiction] (* <- lang_en;; *);
 <= nrel_inclusion: concept_result_conflict;;
+concept_logical_contradiction <= nrel_inclusion: concept_result_conflict;;
 
 concept_interpretive_divergence
 <- sc_node_class;
 => nrel_main_idtf: [интерпретационное расхождение] (* <- lang_ru;; *);
 => nrel_main_idtf: [interpretive divergence] (* <- lang_en;; *);
 <= nrel_inclusion: concept_result_conflict;;
+concept_interpretive_divergence <= nrel_inclusion: concept_result_conflict;;
 
 concept_value_conflict
 <- sc_node_class;
 => nrel_main_idtf: [ценностный конфликт] (* <- lang_ru;; *);;
+concept_value_conflict <= nrel_inclusion: concept_result_conflict;;
 concept_constraint_violation_conflict
 <- sc_node_class;
 => nrel_main_idtf: [конфликт нарушения ограничения] (* <- lang_ru;; *);;
+concept_constraint_violation_conflict <= nrel_inclusion: concept_result_conflict;;
 concept_provenance_conflict
 <- sc_node_class;
 => nrel_main_idtf: [провенансный конфликт] (* <- lang_ru;; *);;
+concept_provenance_conflict <= nrel_inclusion: concept_result_conflict;;
 
 // ---------------------------------------------------------------------
 // Статус конфликта. Публикация итогового результата запрещается
@@ -526,16 +559,19 @@ concept_conflict_status_detected
 <- sc_node_class;
 => nrel_main_idtf: [статус конфликта: обнаружен] (* <- lang_ru;; *);
 => nrel_main_idtf: [conflict status: detected] (* <- lang_en;; *);;
+concept_conflict_status_detected <= nrel_inclusion: concept_conflict_status;;
 
 concept_conflict_status_resolved
 <- sc_node_class;
 => nrel_main_idtf: [статус конфликта: разрешён] (* <- lang_ru;; *);
 => nrel_main_idtf: [conflict status: resolved] (* <- lang_en;; *);;
+concept_conflict_status_resolved <= nrel_inclusion: concept_conflict_status;;
 
 concept_conflict_status_unresolved
 <- sc_node_class;
 => nrel_main_idtf: [статус конфликта: неразрешён] (* <- lang_ru;; *);
 => nrel_main_idtf: [conflict status: unresolved] (* <- lang_en;; *);;
+concept_conflict_status_unresolved <= nrel_inclusion: concept_conflict_status;;
 
 // ---------------------------------------------------------------------
 // Акт разрешения конфликта — овеществлённая процедура, оставляющая
@@ -584,18 +620,22 @@ concept_resolution_by_argumentation
 <- sc_node_class;
 => nrel_main_idtf:
     [разрешение аргументационным выводом] (* <- lang_ru;; *);;
+concept_resolution_by_argumentation <= nrel_inclusion: concept_entity_group_control;;
 concept_resolution_by_trust_weighting
 <- sc_node_class;
 => nrel_main_idtf:
     [разрешение взвешенным по доверию голосованием] (* <- lang_ru;; *);;
+concept_resolution_by_trust_weighting <= nrel_inclusion: concept_entity_group_control;;
 concept_resolution_by_escalation
 <- sc_node_class;
 => nrel_main_idtf:
     [разрешение эскалацией пользователю или эксперту] (* <- lang_ru;; *);;
+concept_resolution_by_escalation <= nrel_inclusion: concept_entity_group_control;;
 concept_resolution_by_clarification
 <- sc_node_class;
 => nrel_main_idtf:
     [разрешение запросом уточнения] (* <- lang_ru;; *);;
+concept_resolution_by_clarification <= nrel_inclusion: concept_entity_group_control;;
 
 affirmation -> affirmation_conflict_type_resolution: ...
 (*
@@ -682,6 +722,7 @@ concept_failure_cause
     [код причины отказа] (* <- lang_ru;; *);
     [failure cause code] (* <- lang_en;; *);
 => nrel_idtf: [c];;
+concept_failure_cause <= nrel_inclusion: concept_processing_failure;;
 
 concept_failure_cause <= nrel_subdividing: ...
 (*
@@ -698,26 +739,32 @@ concept_cause_ambiguous
 <- sc_node_class;
 => nrel_main_idtf: [причина: неоднозначность] (* <- lang_ru;; *);
 => nrel_main_idtf: [Ambiguous] (* <- lang_en;; *);;
+concept_cause_ambiguous <= nrel_inclusion: concept_processing_failure;;
 concept_cause_no_competence
 <- sc_node_class;
 => nrel_main_idtf: [причина: отсутствие компетенции] (* <- lang_ru;; *);
 => nrel_main_idtf: [No_Competence] (* <- lang_en;; *);;
+concept_cause_no_competence <= nrel_inclusion: concept_processing_failure;;
 concept_cause_constraint_violation
 <- sc_node_class;
 => nrel_main_idtf: [причина: нарушение ограничения] (* <- lang_ru;; *);
 => nrel_main_idtf: [Constraint_Violation] (* <- lang_en;; *);;
+concept_cause_constraint_violation <= nrel_inclusion: concept_processing_failure;;
 concept_cause_unresolved_conflict
 <- sc_node_class;
 => nrel_main_idtf: [причина: неразрешённый конфликт] (* <- lang_ru;; *);
 => nrel_main_idtf: [Unresolved_Conflict] (* <- lang_en;; *);;
+concept_cause_unresolved_conflict <= nrel_inclusion: concept_processing_failure;;
 concept_cause_access_denied
 <- sc_node_class;
 => nrel_main_idtf: [причина: отказ в доступе] (* <- lang_ru;; *);
 => nrel_main_idtf: [Access_Denied] (* <- lang_en;; *);;
+concept_cause_access_denied <= nrel_inclusion: concept_processing_failure;;
 concept_cause_timeout
 <- sc_node_class;
 => nrel_main_idtf: [причина: истечение времени] (* <- lang_ru;; *);
 => nrel_main_idtf: [Timeout] (* <- lang_en;; *);;
+concept_cause_timeout <= nrel_inclusion: concept_processing_failure;;
 
 concept_recovery_action
 <- sc_node_class;
@@ -725,6 +772,7 @@ concept_recovery_action
     [рекомендация по восстановлению] (* <- lang_ru;; *);
     [recovery recommendation] (* <- lang_en;; *);
 => nrel_idtf: [ϱ];;
+concept_recovery_action <= nrel_inclusion: concept_processing_failure;;
 
 concept_recovery_action <= nrel_subdividing: ...
 (*
@@ -736,7 +784,9 @@ concept_recovery_clarification_request
 <- sc_node_class;
 => nrel_main_idtf:
     [рекомендация: запрос на уточнение] (* <- lang_ru;; *);;
+concept_recovery_clarification_request <= nrel_inclusion: concept_processing_failure;;
 concept_recovery_restorative_action
 <- sc_node_class;
 => nrel_main_idtf:
     [рекомендация: восстановительное действие] (* <- lang_ru;; *);;
+concept_recovery_restorative_action <= nrel_inclusion: concept_processing_failure;;

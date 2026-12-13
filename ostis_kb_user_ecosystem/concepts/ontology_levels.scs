@@ -23,6 +23,7 @@ concept_ontology_level
 => nrel_main_idtf:
     [уровень онтологии] (* <- lang_ru;; *);
     [ontology level] (* <- lang_en;; *);;
+concept_ontology_level <= nrel_inclusion: concept_entity_group_control;;
 
 concept_ontology_level <= nrel_subdividing: ...
 (*
@@ -41,30 +42,37 @@ concept_meta_level
 <- sc_node_class;
 => nrel_main_idtf:
     [мета-уровень онтологий] (* <- lang_ru;; *);;
+concept_meta_level <= nrel_inclusion: concept_entity_group_control;;
 concept_foundational_level
 <- sc_node_class;
 => nrel_main_idtf:
     [foundational-уровень] (* <- lang_ru;; *);;
+concept_foundational_level <= nrel_inclusion: concept_entity_group_control;;
 concept_domain_level
 <- sc_node_class;
 => nrel_main_idtf:
     [предметный уровень онтологий] (* <- lang_ru;; *);;
+concept_domain_level <= nrel_inclusion: concept_entity_group_control;;
 concept_task_level
 <- sc_node_class;
 => nrel_main_idtf:
     [задачный уровень онтологий] (* <- lang_ru;; *);;
+concept_task_level <= nrel_inclusion: concept_entity_group_control;;
 concept_agent_level
 <- sc_node_class;
 => nrel_main_idtf:
     [агентный уровень онтологий] (* <- lang_ru;; *);;
+concept_agent_level <= nrel_inclusion: concept_entity_group_control;;
 concept_context_level
 <- sc_node_class;
 => nrel_main_idtf:
     [контекстный уровень онтологий] (* <- lang_ru;; *);;
+concept_context_level <= nrel_inclusion: concept_entity_group_control;;
 concept_application_level
 <- sc_node_class;
 => nrel_main_idtf:
     [прикладной уровень онтологий] (* <- lang_ru;; *);;
+concept_application_level <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // TBox / ABox.
@@ -75,6 +83,7 @@ concept_tbox_level
 => nrel_main_idtf:
     [структурный уровень модели (TBox)] (* <- lang_ru;; *);
     [TBox level] (* <- lang_en;; *);;
+concept_tbox_level <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_tbox: ...
 (*
@@ -95,6 +104,7 @@ concept_abox_level
 => nrel_main_idtf:
     [экземплярный уровень модели (ABox)] (* <- lang_ru;; *);
     [ABox level] (* <- lang_en;; *);;
+concept_abox_level <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_abox: ...
 (*
@@ -117,6 +127,7 @@ definition -> definition_abox: ...
 concept_ontology_evolution
 <- sc_node_class;
 => nrel_main_idtf: [эволюция онтологии] (* <- lang_ru;; *);;
+concept_ontology_evolution <= nrel_inclusion: concept_entity_group_control;;
 
 concept_ontology_evolution <= nrel_subdividing: ...
 (*
@@ -128,11 +139,13 @@ concept_tbox_evolution
 <- sc_node_class;
 => nrel_main_idtf:
     [эволюция TBox (онтологический словарь)] (* <- lang_ru;; *);;
+concept_tbox_evolution <= nrel_inclusion: concept_entity_group_control;;
 
 concept_abox_evolution
 <- sc_node_class;
 => nrel_main_idtf:
     [эволюция ABox (содержимое)] (* <- lang_ru;; *);;
+concept_abox_evolution <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_evolution: ...
 (*

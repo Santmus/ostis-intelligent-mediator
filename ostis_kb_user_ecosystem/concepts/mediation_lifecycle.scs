@@ -83,11 +83,13 @@ concept_working_state
 <- sc_node_class;
 => nrel_main_idtf: [рабочее (промежуточное) состояние] (* <- lang_ru;; *);
 => nrel_main_idtf: [working state] (* <- lang_en;; *);;
+concept_working_state <= nrel_inclusion: concept_mediation_state;;
 
 concept_terminal_state
 <- sc_node_class;
 => nrel_main_idtf: [терминальное состояние] (* <- lang_ru;; *);
 => nrel_main_idtf: [terminal state] (* <- lang_en;; *);;
+concept_terminal_state <= nrel_inclusion: concept_mediation_state;;
 
 // ---------------------------------------------------------------------
 // Рабочие состояния основной последовательности.
@@ -251,57 +253,75 @@ concept_transition_event <= nrel_subdividing: ...
 concept_event_request_received
 <- sc_node_class;
 => nrel_main_idtf: [событие: запрос поступил] (* <- lang_ru;; *);;
+concept_event_request_received <= nrel_inclusion: concept_transition_event;;
 concept_event_intent_resolved
 <- sc_node_class;
 => nrel_main_idtf: [событие: намерение распознано] (* <- lang_ru;; *);;
+concept_event_intent_resolved <= nrel_inclusion: concept_transition_event;;
 concept_event_plan_built
 <- sc_node_class;
 => nrel_main_idtf: [событие: план построен] (* <- lang_ru;; *);;
+concept_event_plan_built <= nrel_inclusion: concept_transition_event;;
 concept_event_assignment_completed
 <- sc_node_class;
 => nrel_main_idtf: [событие: назначение завершено] (* <- lang_ru;; *);;
+concept_event_assignment_completed <= nrel_inclusion: concept_transition_event;;
 concept_event_subtask_completed
 <- sc_node_class;
 => nrel_main_idtf: [событие: подзадача завершена] (* <- lang_ru;; *);;
+concept_event_subtask_completed <= nrel_inclusion: concept_transition_event;;
 concept_event_subtask_failed
 <- sc_node_class;
 => nrel_main_idtf: [событие: подзадача завершилась отказом] (* <- lang_ru;; *);;
+concept_event_subtask_failed <= nrel_inclusion: concept_transition_event;;
 concept_event_reassign
 <- sc_node_class;
 => nrel_main_idtf: [событие: переназначение исполнителя] (* <- lang_ru;; *);;
+concept_event_reassign <= nrel_inclusion: concept_transition_event;;
 concept_event_replan
 <- sc_node_class;
 => nrel_main_idtf: [событие: перепланирование маршрута] (* <- lang_ru;; *);;
+concept_event_replan <= nrel_inclusion: concept_transition_event;;
 concept_event_aggregation_completed
 <- sc_node_class;
 => nrel_main_idtf: [событие: агрегация завершена] (* <- lang_ru;; *);;
+concept_event_aggregation_completed <= nrel_inclusion: concept_transition_event;;
 concept_event_verification_passed
 <- sc_node_class;
 => nrel_main_idtf: [событие: верификация пройдена] (* <- lang_ru;; *);;
+concept_event_verification_passed <= nrel_inclusion: concept_transition_event;;
 concept_event_verification_failed
 <- sc_node_class;
 => nrel_main_idtf: [событие: верификация не пройдена] (* <- lang_ru;; *);;
+concept_event_verification_failed <= nrel_inclusion: concept_transition_event;;
 concept_event_clarification_needed
 <- sc_node_class;
 => nrel_main_idtf: [событие: требуется уточнение] (* <- lang_ru;; *);;
+concept_event_clarification_needed <= nrel_inclusion: concept_transition_event;;
 concept_event_budget_exhausted
 <- sc_node_class;
 => nrel_main_idtf: [событие: исчерпан бюджет переназначений] (* <- lang_ru;; *);;
+concept_event_budget_exhausted <= nrel_inclusion: concept_transition_event;;
 concept_event_depth_exhausted
 <- sc_node_class;
 => nrel_main_idtf: [событие: исчерпана глубина перепланирования] (* <- lang_ru;; *);;
+concept_event_depth_exhausted <= nrel_inclusion: concept_transition_event;;
 concept_event_timeout
 <- sc_node_class;
 => nrel_main_idtf: [событие: истечение времени] (* <- lang_ru;; *);;
+concept_event_timeout <= nrel_inclusion: concept_transition_event;;
 concept_event_community_changed
 <- sc_node_class;
 => nrel_main_idtf: [событие: изменение состава сообщества] (* <- lang_ru;; *);;
+concept_event_community_changed <= nrel_inclusion: concept_transition_event;;
 concept_event_user_confirmation
 <- sc_node_class;
 => nrel_main_idtf: [событие: подтверждение пользователя] (* <- lang_ru;; *);;
+concept_event_user_confirmation <= nrel_inclusion: concept_transition_event;;
 concept_event_user_cancellation
 <- sc_node_class;
 => nrel_main_idtf: [событие: отмена пользователем] (* <- lang_ru;; *);;
+concept_event_user_cancellation <= nrel_inclusion: concept_transition_event;;
 
 // ---------------------------------------------------------------------
 // Переход как овеществлённая сущность. Каждый переход обязан

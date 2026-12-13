@@ -87,6 +87,7 @@ concept_trust_component_reliability
 => nrel_component_description:
     [История доступности системы s и корректности её ответов;
      обновляется по индикатору успешности ν_rel исхода взаимодействия.];;
+concept_trust_component_reliability <= nrel_inclusion: concept_entity_group_control;;
 
 concept_trust_component_accuracy
 <- sc_node_class;
@@ -97,6 +98,7 @@ concept_trust_component_accuracy
 => nrel_component_description:
     [Метрики качества системы s на тестовых и исторических данных;
      обновляется по достигнутой точности результата q_res.];;
+concept_trust_component_accuracy <= nrel_inclusion: concept_entity_group_control;;
 
 concept_trust_component_security
 <- sc_node_class;
@@ -108,6 +110,7 @@ concept_trust_component_security
     [Соответствие системы s политикам доступа и частота инцидентов
      безопасности; обновляется по индикатору отсутствия инцидента
      ν_sec.];;
+concept_trust_component_security <= nrel_inclusion: concept_entity_group_control;;
 
 concept_trust_component_transparency
 <- sc_node_class;
@@ -122,6 +125,7 @@ concept_trust_component_transparency
      статическое архитектурное свойство; не подменяет объяснение e
      в составе конкретного результата; обновляется по индикатору
      предоставления обоснования ν_tr.];;
+concept_trust_component_transparency <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Функция агрегации доверия trust(s, τ_σ | C_h(s)).
@@ -132,6 +136,7 @@ concept_trust_aggregation_function
 => nrel_main_idtf:
     [функция агрегации доверия trust(s, τ_σ | C_h(s))] (* <- lang_ru;; *);
     [trust aggregation function] (* <- lang_en;; *);;
+concept_trust_aggregation_function <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_trust_aggregation: ...
 (*

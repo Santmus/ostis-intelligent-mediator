@@ -70,36 +70,43 @@ concept_end_user
 <- sc_node_class;
 => nrel_main_idtf: [конечный пользователь] (* <- lang_ru;; *);
 => nrel_main_idtf: [end user] (* <- lang_en;; *);;
+concept_end_user <= nrel_inclusion: concept_user;;
 
 concept_domain_expert
 <- sc_node_class;
 => nrel_main_idtf: [эксперт предметной области] (* <- lang_ru;; *);
 => nrel_main_idtf: [domain expert] (* <- lang_en;; *);;
+concept_domain_expert <= nrel_inclusion: concept_user;;
 
 concept_knowledge_engineer
 <- sc_node_class;
 => nrel_main_idtf: [инженер знаний] (* <- lang_ru;; *);
 => nrel_main_idtf: [knowledge engineer] (* <- lang_en;; *);;
+concept_knowledge_engineer <= nrel_inclusion: concept_user;;
 
 concept_system_administrator
 <- sc_node_class;
 => nrel_main_idtf: [администратор системы] (* <- lang_ru;; *);
 => nrel_main_idtf: [system administrator] (* <- lang_en;; *);;
+concept_system_administrator <= nrel_inclusion: concept_user;;
 
 concept_decision_maker
 <- sc_node_class;
 => nrel_main_idtf: [лицо, принимающее решение] (* <- lang_ru;; *);
 => nrel_main_idtf: [decision maker] (* <- lang_en;; *);;
+concept_decision_maker <= nrel_inclusion: concept_user;;
 
 concept_evaluator_user
 <- sc_node_class;
 => nrel_main_idtf: [пользователь-оценщик результата] (* <- lang_ru;; *);
 => nrel_main_idtf: [evaluator user] (* <- lang_en;; *);;
+concept_evaluator_user <= nrel_inclusion: concept_user;;
 
 concept_anonymous_user
 <- sc_node_class;
 => nrel_main_idtf: [анонимный пользователь] (* <- lang_ru;; *);
 => nrel_main_idtf: [anonymous user] (* <- lang_en;; *);;
+concept_anonymous_user <= nrel_inclusion: concept_user;;
 
 // ---------------------------------------------------------------------
 // Канонический контекст использования M_UC. Локальные идентификаторы
@@ -224,6 +231,7 @@ concept_user_identification
     [идентификационные сведения пользователя] (* <- lang_ru;; *);
     [user identification information] (* <- lang_en;; *);
 => nrel_idtf: [I_u];;
+concept_user_identification <= nrel_inclusion: concept_user_model;;
 
 concept_user_domain_role
 <- sc_node_class;
@@ -231,6 +239,7 @@ concept_user_domain_role
     [социальная или предметная роль пользователя] (* <- lang_ru;; *);
     [social or domain user role] (* <- lang_en;; *);
 => nrel_idtf: [R_u];;
+concept_user_domain_role <= nrel_inclusion: concept_user_model;;
 
 definition -> definition_user_domain_role: ...
 (*
@@ -263,6 +272,7 @@ concept_user_preference
 => nrel_main_idtf: [пользовательское предпочтение] (* <- lang_ru;; *);
 => nrel_main_idtf: [user preference] (* <- lang_en;; *);
 => nrel_idtf: [P_u];;
+concept_user_preference <= nrel_inclusion: concept_user_model;;
 
 concept_preference_visual_modality
 <- sc_node_class;
@@ -276,6 +286,7 @@ concept_user_competence
 => nrel_main_idtf: [компетенция пользователя] (* <- lang_ru;; *);
 => nrel_main_idtf: [user competence] (* <- lang_en;; *);
 => nrel_idtf: [K_u];;
+concept_user_competence <= nrel_inclusion: concept_user_model;;
 
 concept_user_situation_state
 <- sc_node_class;
@@ -283,6 +294,7 @@ concept_user_situation_state
     [текущее ситуационное состояние пользователя] (* <- lang_ru;; *);
     [current user situation state] (* <- lang_en;; *);
 => nrel_idtf: [S_u];;
+concept_user_situation_state <= nrel_inclusion: concept_user_model;;
 
 concept_cognitive_load_estimate
 <- sc_node_class;
@@ -297,6 +309,7 @@ concept_user_interaction_history
     [производная история взаимодействия пользователя] (* <- lang_ru;; *);
     [derived user interaction history] (* <- lang_en;; *);
 => nrel_idtf: [H_u];;
+concept_user_interaction_history <= nrel_inclusion: concept_user_model;;
 
 definition -> definition_user_interaction_history: ...
 (*
@@ -342,6 +355,7 @@ concept_user_persona
 <- sc_node_class;
 => nrel_main_idtf: [персона пользователя] (* <- lang_ru;; *);
 => nrel_main_idtf: [user persona] (* <- lang_en;; *);;
+concept_user_persona <= nrel_inclusion: concept_user_model;;
 
 // Согласие — связанная управляющая сущность, а не восьмой компонент U(u).
 concept_user_consent_record
@@ -358,6 +372,7 @@ concept_user_assertion
 => nrel_main_idtf:
     [утверждение о пользователе] (* <- lang_ru;; *);
     [user assertion] (* <- lang_en;; *);;
+concept_user_assertion <= nrel_inclusion: concept_entity_group_control;;
 
 concept_dynamic_user_assertion
 <- sc_node_class;
@@ -383,6 +398,7 @@ concept_user_feedback
 => nrel_main_idtf:
     [обратная связь пользователя] (* <- lang_ru;; *);
     [user feedback] (* <- lang_en;; *);;
+concept_user_feedback <= nrel_inclusion: concept_user_interaction_event;;
 
 concept_user_feedback <= nrel_subdividing: ...
 (*
@@ -395,15 +411,19 @@ concept_user_feedback <= nrel_subdividing: ...
 concept_feedback_explicit_rating
 <- sc_node_class;
 => nrel_main_idtf: [явная оценка] (* <- lang_ru;; *);;
+concept_feedback_explicit_rating <= nrel_inclusion: concept_user_feedback;;
 concept_feedback_implicit_signal
 <- sc_node_class;
 => nrel_main_idtf: [неявный поведенческий сигнал] (* <- lang_ru;; *);;
+concept_feedback_implicit_signal <= nrel_inclusion: concept_user_feedback;;
 concept_feedback_correction
 <- sc_node_class;
 => nrel_main_idtf: [пользовательская коррекция результата] (* <- lang_ru;; *);;
+concept_feedback_correction <= nrel_inclusion: concept_user_feedback;;
 concept_feedback_complaint
 <- sc_node_class;
 => nrel_main_idtf: [жалоба пользователя] (* <- lang_ru;; *);;
+concept_feedback_complaint <= nrel_inclusion: concept_user_feedback;;
 
 // ---------------------------------------------------------------------
 // Ограничения версионирования, холодного старта и метаданных.

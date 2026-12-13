@@ -122,11 +122,13 @@ concept_verification_passed
 <- sc_node_class;
 => nrel_main_idtf: [верификация: пройдена] (* <- lang_ru;; *);
 => nrel_main_idtf: [verification passed] (* <- lang_en;; *);;
+concept_verification_passed <= nrel_inclusion: concept_entity_group_process;;
 
 concept_verification_failed
 <- sc_node_class;
 => nrel_main_idtf: [верификация: не пройдена] (* <- lang_ru;; *);
 => nrel_main_idtf: [verification failed] (* <- lang_en;; *);;
+concept_verification_failed <= nrel_inclusion: concept_entity_group_process;;
 
 // ---------------------------------------------------------------------
 // Состав R_ctrl. Подмножество отношений трактуется как класс

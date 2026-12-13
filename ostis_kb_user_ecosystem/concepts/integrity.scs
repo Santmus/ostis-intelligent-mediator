@@ -22,6 +22,7 @@ concept_integrity_constraint
 => nrel_main_idtf:
     [ограничение целостности] (* <- lang_ru;; *);
     [integrity constraint] (* <- lang_en;; *);;
+concept_integrity_constraint <= nrel_inclusion: concept_entity_group_control;;
 
 concept_integrity_constraint <= nrel_subdividing: ...
 (*
@@ -38,27 +39,35 @@ concept_integrity_constraint <= nrel_subdividing: ...
 concept_cardinality_constraint
 <- sc_node_class;
 => nrel_main_idtf: [кардинальное ограничение] (* <- lang_ru;; *);;
+concept_cardinality_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_domain_constraint
 <- sc_node_class;
 => nrel_main_idtf: [ограничение домена] (* <- lang_ru;; *);;
+concept_domain_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_range_constraint
 <- sc_node_class;
 => nrel_main_idtf: [ограничение области значений] (* <- lang_ru;; *);;
+concept_range_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_disjointness_constraint
 <- sc_node_class;
 => nrel_main_idtf: [ограничение дизъюнктности] (* <- lang_ru;; *);;
+concept_disjointness_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_acyclicity_constraint
 <- sc_node_class;
 => nrel_main_idtf: [ограничение ацикличности] (* <- lang_ru;; *);;
+concept_acyclicity_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_functional_constraint
 <- sc_node_class;
 => nrel_main_idtf: [ограничение функциональности] (* <- lang_ru;; *);;
+concept_functional_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_chain_constraint
 <- sc_node_class;
 => nrel_main_idtf: [цепочечное ограничение] (* <- lang_ru;; *);;
+concept_chain_constraint <= nrel_inclusion: concept_entity_group_control;;
 concept_existence_constraint
 <- sc_node_class;
 => nrel_main_idtf: [ограничение существования] (* <- lang_ru;; *);;
+concept_existence_constraint <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Нарушение целостности.
@@ -69,6 +78,7 @@ concept_integrity_violation
 => nrel_main_idtf:
     [нарушение целостности] (* <- lang_ru;; *);
     [integrity violation] (* <- lang_en;; *);;
+concept_integrity_violation <= nrel_inclusion: concept_entity_group_control;;
 
 definition -> definition_integrity_violation: ...
 (*
@@ -96,11 +106,13 @@ concept_cardinality_constraint_violation
 <- concept_integrity_violation;
 => nrel_main_idtf:
     [нарушение кардинального ограничения] (* <- lang_ru;; *);;
+concept_cardinality_constraint_violation <= nrel_inclusion: concept_entity_group_control;;
 concept_existence_constraint_violation
 <- sc_node_class;
 <- concept_integrity_violation;
 => nrel_main_idtf:
     [нарушение ограничения существования] (* <- lang_ru;; *);;
+concept_existence_constraint_violation <= nrel_inclusion: concept_entity_group_control;;
 
 // concept_acyclicity_constraint уже объявлено выше (подкласс
 // concept_integrity_constraint), но сам факт его нарушения -- по
@@ -113,6 +125,7 @@ concept_acyclicity_constraint_violation
 <- concept_integrity_violation;
 => nrel_main_idtf:
     [нарушение ограничения ацикличности] (* <- lang_ru;; *);;
+concept_acyclicity_constraint_violation <= nrel_inclusion: concept_entity_group_control;;
 
 concept_integrity_violation <= nrel_subdividing: ...
 (*
@@ -147,6 +160,7 @@ concept_shacl_shape
 => nrel_main_idtf:
     [SHACL-шейп валидации] (* <- lang_ru;; *);
     [SHACL shape] (* <- lang_en;; *);;
+concept_shacl_shape <= nrel_inclusion: concept_entity_group_control;;
 
 concept_shacl_shape <= nrel_subdividing: ...
 (*
@@ -157,9 +171,11 @@ concept_shacl_shape <= nrel_subdividing: ...
 concept_shacl_node_shape
 <- sc_node_class;
 => nrel_main_idtf: [NodeShape] (* <- lang_ru;; *);;
+concept_shacl_node_shape <= nrel_inclusion: concept_entity_group_control;;
 concept_shacl_property_shape
 <- sc_node_class;
 => nrel_main_idtf: [PropertyShape] (* <- lang_ru;; *);;
+concept_shacl_property_shape <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Ключевые интегральные ограничения корректности модели.

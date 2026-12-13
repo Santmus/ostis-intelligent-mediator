@@ -61,35 +61,45 @@ concept_intelligent_service <= nrel_subdividing: ...
 concept_interpretation_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис интерпретации запроса] (* <- lang_ru;; *);;
+concept_interpretation_service <= nrel_inclusion: concept_intelligent_service;;
 concept_retrieval_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис семантического поиска] (* <- lang_ru;; *);;
+concept_retrieval_service <= nrel_inclusion: concept_intelligent_service;;
 concept_reasoning_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис логического вывода] (* <- lang_ru;; *);;
+concept_reasoning_service <= nrel_inclusion: concept_intelligent_service;;
 concept_recommendation_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис формирования рекомендаций] (* <- lang_ru;; *);;
+concept_recommendation_service <= nrel_inclusion: concept_intelligent_service;;
 concept_explanation_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис формирования объяснений] (* <- lang_ru;; *);;
+concept_explanation_service <= nrel_inclusion: concept_intelligent_service;;
 concept_orchestration_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис оркестрации сообщества] (* <- lang_ru;; *);;
+concept_orchestration_service <= nrel_inclusion: concept_intelligent_service;;
 concept_translation_service
 <- sc_node_class;
 => nrel_main_idtf:
     [сервис семантической трансляции (онтологическое выравнивание)] (* <- lang_ru;; *);;
+concept_translation_service <= nrel_inclusion: concept_intelligent_service;;
 concept_validation_service
 <- sc_node_class;
 => nrel_main_idtf:
     [сервис валидации SHACL-шаблонов] (* <- lang_ru;; *);;
+concept_validation_service <= nrel_inclusion: concept_intelligent_service;;
 concept_aggregation_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис агрегации результатов] (* <- lang_ru;; *);;
+concept_aggregation_service <= nrel_inclusion: concept_intelligent_service;;
 concept_trust_assessment_service
 <- sc_node_class;
 => nrel_main_idtf: [сервис оценки доверия] (* <- lang_ru;; *);;
+concept_trust_assessment_service <= nrel_inclusion: concept_intelligent_service;;
 
 // ---------------------------------------------------------------------
 // Онтологический дескриптор сервиса и точка доступа.
@@ -107,6 +117,7 @@ concept_service_endpoint
 => nrel_main_idtf:
     [точка доступа сервиса] (* <- lang_ru;; *);
     [service endpoint] (* <- lang_en;; *);;
+concept_service_endpoint <= nrel_inclusion: concept_intelligent_service;;
 
 concept_service_endpoint <= nrel_subdividing: ...
 (*
@@ -119,15 +130,19 @@ concept_service_endpoint <= nrel_subdividing: ...
 concept_endpoint_sc_pattern
 <- sc_node_class;
 => nrel_main_idtf: [endpoint sc-pattern] (* <- lang_ru;; *);;
+concept_endpoint_sc_pattern <= nrel_inclusion: concept_intelligent_service;;
 concept_endpoint_rest_api
 <- sc_node_class;
 => nrel_main_idtf: [endpoint REST API] (* <- lang_ru;; *);;
+concept_endpoint_rest_api <= nrel_inclusion: concept_intelligent_service;;
 concept_endpoint_grpc
 <- sc_node_class;
 => nrel_main_idtf: [endpoint gRPC] (* <- lang_ru;; *);;
+concept_endpoint_grpc <= nrel_inclusion: concept_intelligent_service;;
 concept_endpoint_message_broker
 <- sc_node_class;
 => nrel_main_idtf: [endpoint message broker] (* <- lang_ru;; *);;
+concept_endpoint_message_broker <= nrel_inclusion: concept_intelligent_service;;
 
 // ---------------------------------------------------------------------
 // Акт публикации сервиса в общей sc-памяти.
@@ -138,6 +153,7 @@ concept_service_publication_act
 => nrel_main_idtf:
     [акт публикации сервиса] (* <- lang_ru;; *);
     [service publication act] (* <- lang_en;; *);;
+concept_service_publication_act <= nrel_inclusion: concept_interaction_act;;
 
 definition -> definition_service_publication: ...
 (*

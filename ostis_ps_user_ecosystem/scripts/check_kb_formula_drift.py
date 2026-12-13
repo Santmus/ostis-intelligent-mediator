@@ -289,7 +289,102 @@ def check_kb(kb_dir: Path) -> tuple[list[Finding], int]:
                 )
             )
 
+    findings.extend(check_taxonomy(kb_dir))
     return findings, len(links)
+
+
+ENTITY_GROUPS = [
+    "concept_entity_group_subject",
+    "concept_entity_group_goal",
+    "concept_entity_group_participant",
+    "concept_entity_group_process",
+    "concept_entity_group_context",
+    "concept_entity_group_result",
+    "concept_entity_group_control",
+]
+
+
+def check_taxonomy(kb_dir: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    parents: dict[str, set[str]] = {}
+    task_type_classes: set[str] = set()
+
+    for scs_file in sorted(kb_dir.rglob("*.scs")):
+        rel = scs_file.relative_to(kb_dir).as_posix()
+        raw = scs_file.read_text(encoding="utf-8")
+        code = COMMENT_RE.sub("", raw)
+        for idx, line in enumerate(code.splitlines(), start=1):
+            if re.match(r"^\s*[a-zA-Z0-9_.]+\s*<=\s*nrel_inclusion:\s*[a-zA-Z0-9_.]+;\s*$", line):
+                findings.append(
+                    Finding(rel, idx, "taxonomy.single_semicolon", "standalone-дуга nrel_inclusion должна завершаться ';;'")
+                )
+        for m in re.finditer(r"^([a-zA-Z0-9_.]+)\s*\n\s*<-\s*sc_node_class\s*;", code, re.M):
+            if m.group(1).startswith("concept_task_type"):
+                task_type_classes.add(m.group(1))
+        for m in re.finditer(r"^([a-zA-Z0-9_.]+)\s*<=\s*nrel_inclusion:\s*([a-zA-Z0-9_.]+)\s*;;", code, re.M):
+            parents.setdefault(m.group(1), set()).add(m.group(2))
+        for m in re.finditer(r"^([a-zA-Z0-9_.]+)\s*\n([\s\S]*?);;", code, re.M):
+            if "<-" in m.group(0):
+                for im in re.finditer(r"<=\s*nrel_inclusion:\s*([a-zA-Z0-9_.]+)\s*;", m.group(0)):
+                    parents.setdefault(m.group(1), set()).add(im.group(1))
+
+    children: dict[str, set[str]] = {}
+    for child, sups in parents.items():
+        for sup in sups:
+            children.setdefault(sup, set()).add(child)
+
+    def ancestor_distances(node: str) -> dict[str, int]:
+        dist = {node: 0}
+        queue = [node]
+        while queue:
+            cur = queue.pop(0)
+            for sup in parents.get(cur, set()):
+                if sup not in dist:
+                    dist[sup] = dist[cur] + 1
+                    queue.append(sup)
+        return dist
+
+    def descendant_distances(root: str) -> dict[str, int]:
+        dist = {root: 0}
+        queue = [root]
+        while queue:
+            cur = queue.pop(0)
+            for child in children.get(cur, set()):
+                if child not in dist:
+                    dist[child] = dist[cur] + 1
+                    queue.append(child)
+        return dist
+
+    task_desc = descendant_distances("concept_task_type")
+    max_task_depth = 0
+    for cls in sorted(task_type_classes - {"concept_task_type_similarity_function"}):
+        if cls not in task_desc:
+            findings.append(
+                Finding("concepts/capabilities.scs", 0, "taxonomy.task_type_unreachable", f"{cls} не достижим из concept_task_type по nrel_inclusion")
+            )
+        else:
+            max_task_depth = max(max_task_depth, task_desc[cls] + 1)
+    if max_task_depth < 4:
+        findings.append(
+            Finding("concepts/capabilities.scs", 0, "taxonomy.task_type_too_shallow", f"глубина таксономии concept_task_type = {max_task_depth}, требуется >= 4")
+        )
+
+    for group in ENTITY_GROUPS:
+        if "concept_interaction_entity" not in ancestor_distances(group):
+            findings.append(
+                Finding("concepts/meta_model.scs", 0, "taxonomy.entity_group_detached", f"{group} не привязана к concept_interaction_entity")
+            )
+
+    for cls in sorted(parents):
+        dist = ancestor_distances(cls)
+        for sup in list(dist)[1:]:
+            if sup in dist and cls in ancestor_distances(sup):
+                findings.append(
+                    Finding("<kb>", 0, "taxonomy.cycle", f"обнаружен цикл nrel_inclusion, проходящий через {cls} и {sup}")
+                )
+                break
+
+    return findings
 
 
 DISSERTATION_ANCHORS: list[tuple[str, str, str]] = [

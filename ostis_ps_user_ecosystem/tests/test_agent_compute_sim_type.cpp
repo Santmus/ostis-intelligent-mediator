@@ -41,10 +41,12 @@ protected:
     ScMemoryTest::TearDown();
   }
 
+  // Воспроизводит формат sc-builder для `child <= nrel_inclusion: super`:
+  // в памяти создаётся дуга super -> child, классифицированная nrel_inclusion.
   ScAddr MakeSubclass(ScAddr const & superAddr)
   {
     ScAddr const nodeAddr = m_ctx->GenerateNode(ScType::ConstNodeClass);
-    LinkByRelation(*m_ctx, nodeAddr, superAddr, SimilarityKeynodes::nrel_inclusion);
+    LinkByRelation(*m_ctx, superAddr, nodeAddr, SimilarityKeynodes::nrel_inclusion);
     return nodeAddr;
   }
 
@@ -143,7 +145,7 @@ TEST_F(AgentComputeSimTypeTest, DiamondHierarchyKeepsSimilarityInUnitInterval)
   ScAddr const branchA = MakeSubclass(estimationAddr);
   ScAddr const branchB = MakeSubclass(estimationAddr);
   ScAddr const leafAddr = MakeSubclass(branchA);
-  LinkByRelation(*m_ctx, leafAddr, branchB, SimilarityKeynodes::nrel_inclusion);
+  LinkByRelation(*m_ctx, branchB, leafAddr, SimilarityKeynodes::nrel_inclusion);
 
   // Кратчайшие пути: estimation=2, branchA=branchB=3, leaf=4.
   // Общий предок estimation (min(2,4)=2): 2*2/(2+4) = 4/6.
@@ -157,7 +159,7 @@ TEST_F(AgentComputeSimTypeTest, CyclicInclusionTerminates)
 {
   ScAddr const cycleA = MakeSubclass(estimationAddr);
   ScAddr const cycleB = MakeSubclass(cycleA);
-  LinkByRelation(*m_ctx, cycleA, cycleB, SimilarityKeynodes::nrel_inclusion);
+  LinkByRelation(*m_ctx, cycleB, cycleA, SimilarityKeynodes::nrel_inclusion);
 
   ScAddr const systemAddr = MakeSystemWithTypes({estimationAddr});
   float sim = -1.0f;

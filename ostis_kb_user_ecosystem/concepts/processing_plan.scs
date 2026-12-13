@@ -207,6 +207,7 @@ concept_routing_event
 => nrel_main_idtf:
     [событие изменения маршрута обработки] (* <- lang_ru;; *);
     [routing event] (* <- lang_en;; *);;
+concept_routing_event <= nrel_inclusion: concept_entity_group_process;;
 
 concept_routing_event <= nrel_subdividing: ...
 (*
@@ -222,6 +223,7 @@ concept_reassignment_event
 => nrel_main_idtf:
     [событие переназначения подзадачи] (* <- lang_ru;; *);
     [reassignment event] (* <- lang_en;; *);;
+concept_reassignment_event <= nrel_inclusion: concept_entity_group_process;;
 
 definition -> definition_reassignment_event: ...
 (*
@@ -242,6 +244,7 @@ concept_replanning_event
 => nrel_main_idtf:
     [событие перепланирования] (* <- lang_ru;; *);
     [replanning event] (* <- lang_en;; *);;
+concept_replanning_event <= nrel_inclusion: concept_entity_group_process;;
 
 definition -> definition_replanning_event: ...
 (*
@@ -262,6 +265,7 @@ concept_failure_event
 => nrel_main_idtf:
     [событие отказа исполнителя] (* <- lang_ru;; *);
     [failure event] (* <- lang_en;; *);;
+concept_failure_event <= nrel_inclusion: concept_entity_group_process;;
 
 definition -> definition_failure_event: ...
 (*
@@ -403,6 +407,7 @@ concept_termination_potential
     [функция потенциала состояния обработки] (* <- lang_ru;; *);
     [termination potential function] (* <- lang_en;; *);
 => nrel_idtf: [Φ];;
+concept_termination_potential <= nrel_inclusion: concept_entity_group_process;;
 
 definition -> definition_termination_potential: ...
 (*

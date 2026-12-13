@@ -60,40 +60,47 @@ concept_explanation_local
 => nrel_main_idtf: [локальное объяснение] (* <- lang_ru;; *);
 => nrel_main_idtf: [local explanation] (* <- lang_en;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_local <= nrel_inclusion: concept_explanation;;
 
 concept_explanation_global
 <- sc_node_class;
 => nrel_main_idtf: [глобальное объяснение] (* <- lang_ru;; *);
 => nrel_main_idtf: [global explanation] (* <- lang_en;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_global <= nrel_inclusion: concept_explanation;;
 
 concept_explanation_contrastive
 <- sc_node_class;
 => nrel_main_idtf: [контрастивное объяснение] (* <- lang_ru;; *);
 => nrel_main_idtf: [contrastive explanation] (* <- lang_en;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_contrastive <= nrel_inclusion: concept_explanation;;
 
 concept_explanation_counterfactual
 <- sc_node_class;
 => nrel_main_idtf: [контрфактическое объяснение] (* <- lang_ru;; *);
 => nrel_main_idtf: [counterfactual explanation] (* <- lang_en;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_counterfactual <= nrel_inclusion: concept_explanation;;
 
 concept_explanation_causal
 <- sc_node_class;
 => nrel_main_idtf: [причинное объяснение] (* <- lang_ru;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_causal <= nrel_inclusion: concept_explanation;;
 
 concept_explanation_example_based
 <- sc_node_class;
 => nrel_main_idtf: [объяснение на примерах] (* <- lang_ru;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_example_based <= nrel_inclusion: concept_explanation;;
 
 concept_explanation_argumentation_based
 <- sc_node_class;
 => nrel_main_idtf:
     [аргументационное объяснение] (* <- lang_ru;; *);
 <= nrel_inclusion: concept_explanation;;
+concept_explanation_argumentation_based <= nrel_inclusion: concept_explanation;;
 
 // ---------------------------------------------------------------------
 // Акт построения объяснения как n-арная sc-конструкция.
@@ -104,6 +111,7 @@ concept_explanation_construction_act
 => nrel_main_idtf:
     [акт построения объяснения] (* <- lang_ru;; *);
     [act_of_explanation_construction] (* <- lang_en;; *);;
+concept_explanation_construction_act <= nrel_inclusion: concept_lifecycle_process;;
 
 definition -> definition_explanation_construction_act: ...
 (*

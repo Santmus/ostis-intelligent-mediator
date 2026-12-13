@@ -27,6 +27,7 @@ concept_adaptive_interface
 => nrel_main_idtf:
     [адаптивный пользовательский интерфейс] (* <- lang_ru;; *);
     [adaptive user interface] (* <- lang_en;; *);;
+concept_adaptive_interface <= nrel_inclusion: concept_entity_group_context;;
 
 definition -> definition_adaptive_interface: ...
 (*
@@ -55,6 +56,7 @@ concept_interface_modality
 => nrel_main_idtf:
     [модальность взаимодействия с пользователем] (* <- lang_ru;; *);
     [interface modality] (* <- lang_en;; *);;
+concept_interface_modality <= nrel_inclusion: concept_entity_group_context;;
 
 concept_interface_modality <= nrel_subdividing: ...
 (*
@@ -88,6 +90,7 @@ concept_adaptation_strategy
 => nrel_main_idtf:
     [стратегия адаптации интерфейса] (* <- lang_ru;; *);
     [adaptation strategy] (* <- lang_en;; *);;
+concept_adaptation_strategy <= nrel_inclusion: concept_entity_group_context;;
 
 concept_adaptation_strategy <= nrel_subdividing: ...
 (*
@@ -122,6 +125,7 @@ concept_presentation_template
 => nrel_main_idtf:
     [шаблон представления результата] (* <- lang_ru;; *);
     [presentation template] (* <- lang_en;; *);;
+concept_presentation_template <= nrel_inclusion: concept_entity_group_context;;
 
 concept_presentation_template <= nrel_subdividing: ...
 (*
@@ -161,18 +165,21 @@ concept_context_aware_processing
 => nrel_main_idtf:
     [контекстно-зависимая обработка] (* <- lang_ru;; *);
     [context-aware processing] (* <- lang_en;; *);;
+concept_context_aware_processing <= nrel_inclusion: concept_entity_group_context;;
 
 concept_adaptive_interaction
 <- sc_node_class;
 => nrel_main_idtf:
     [адаптивное взаимодействие] (* <- lang_ru;; *);
     [adaptive interaction] (* <- lang_en;; *);;
+concept_adaptive_interaction <= nrel_inclusion: concept_entity_group_context;;
 
 concept_personalized_processing
 <- sc_node_class;
 => nrel_main_idtf:
     [персонализированная обработка] (* <- lang_ru;; *);
     [personalized processing] (* <- lang_en;; *);;
+concept_personalized_processing <= nrel_inclusion: concept_entity_group_context;;
 
 // ---------------------------------------------------------------------
 // Отношения адаптивного интерфейса.

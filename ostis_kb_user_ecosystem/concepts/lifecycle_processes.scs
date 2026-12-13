@@ -92,6 +92,7 @@ concept_process_interpretation
      Для однозначно разрешённого запроса результатом является Intent;
      при неоднозначности формируется запрос уточнения из Q_clar,
      а произвольная интерпретация не выбирается.];;
+concept_process_interpretation <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_decomposition
 <- sc_node_class;
@@ -103,6 +104,7 @@ concept_process_decomposition
     [Порождение ориентированного ацикличного графа подзадач T(q)
      на основе шаблонов декомпозиции, накопленных в базе знаний
      посредника.];;
+concept_process_decomposition <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_allocation
 <- sc_node_class;
@@ -114,6 +116,7 @@ concept_process_allocation
 => nrel_process_description:
     [Сопоставление подзадач и участников по match(σ, s | C)
      с проверкой assignable, cover, кратности k(σ) и consistent.];;
+concept_process_allocation <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_cooperative_processing
 <- sc_node_class;
@@ -127,6 +130,7 @@ concept_process_cooperative_processing
      системами с обменом промежуточными результатами через общую
      sc-память; синхронизация осуществляется по графу зависимостей
      depends_on.];;
+concept_process_cooperative_processing <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_integration
 <- sc_node_class;
@@ -138,6 +142,7 @@ concept_process_integration
     [Формирование семантически согласованного объединения частичных
      решений с применением правил агрегации, разрешения конфликтов
      и валидации ограничений F_constr.];;
+concept_process_integration <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_explanation
 <- sc_node_class;
@@ -148,6 +153,7 @@ concept_process_explanation
     [Построение трассируемой цепочки выводов и провенансных связей,
      обеспечивающей интерпретируемость; различаются локальные,
      глобальные, контрастивные и контрфактические объяснения.];;
+concept_process_explanation <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_trust_assessment
 <- sc_node_class;
@@ -159,6 +165,7 @@ concept_process_trust_assessment
      (надёжность, достоверность, безопасность, прозрачность) по
      результатам сравнения с интегрированным результатом и обратной
      связью пользователя.];;
+concept_process_trust_assessment <= nrel_inclusion: concept_lifecycle_process;;
 
 concept_process_coalition_reconfiguration
 <- sc_node_class;
@@ -169,6 +176,7 @@ concept_process_coalition_reconfiguration
     [Компенсационный процесс, активируемый при отказе системы,
      истечении ресурсов или нарушении ограничений F_constr; включает
      повторное решение задачи формирования коалиции при модифицированном множестве S.];;
+concept_process_coalition_reconfiguration <= nrel_inclusion: concept_lifecycle_process;;
 
 // ---------------------------------------------------------------------
 // Восьмишаговая итеративная схема исполнения цикла.

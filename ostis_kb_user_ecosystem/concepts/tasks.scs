@@ -200,6 +200,7 @@ concept_subtask_dependency_graph
 => nrel_main_idtf:
     [граф зависимостей подзадач] (* <- lang_ru;; *);
     [subtask dependency graph] (* <- lang_en;; *);;
+concept_subtask_dependency_graph <= nrel_inclusion: concept_entity_group_result;;
 
 definition -> definition_dependency_graph: ...
 (*

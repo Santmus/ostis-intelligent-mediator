@@ -59,6 +59,7 @@ concept_ostis_system
 => nrel_main_idtf:
     [ostis-система] (* <- lang_ru;; *);
     [ostis-system] (* <- lang_en;; *);;
+concept_ostis_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_ostis_system <= nrel_strict_inclusion: concept_intelligent_system;;
 
@@ -98,37 +99,44 @@ concept_symbolic_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf: [символьная интеллектуальная система] (* <- lang_ru;; *);
 => nrel_main_idtf: [symbolic intelligent system] (* <- lang_en;; *);;
+concept_symbolic_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_subsymbolic_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf: [субсимвольная интеллектуальная система] (* <- lang_ru;; *);
 => nrel_main_idtf: [subsymbolic intelligent system] (* <- lang_en;; *);;
+concept_subsymbolic_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_hybrid_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf: [гибридная интеллектуальная система] (* <- lang_ru;; *);
 => nrel_main_idtf: [hybrid intelligent system] (* <- lang_en;; *);;
+concept_hybrid_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_llm_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf: [ИС на основе большой языковой модели] (* <- lang_ru;; *);
 => nrel_main_idtf: [LLM-based intelligent system] (* <- lang_en;; *);;
+concept_llm_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_rule_based_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf: [продукционная ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [rule-based intelligent system] (* <- lang_en;; *);;
+concept_rule_based_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_case_based_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf: [прецедентная ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [case-based intelligent system] (* <- lang_en;; *);;
+concept_case_based_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_neuro_symbolic_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf:
     [нейросимвольная интеллектуальная система] (* <- lang_ru;; *);
     [neuro-symbolic intelligent system] (* <- lang_en;; *);;
+concept_neuro_symbolic_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 // ---------------------------------------------------------------------
 // Разбиение по функциональной роли в сообществе.
@@ -150,6 +158,7 @@ concept_intelligent_mediator
 => nrel_main_idtf:
     [интеллектуальный посредник] (* <- lang_ru;; *);
     [intelligent mediator] (* <- lang_en;; *);;
+concept_intelligent_mediator <= nrel_inclusion: concept_intelligent_system;;
 concept_intelligent_mediator <= nrel_strict_inclusion: concept_ostis_system;;
 
 definition -> definition_intelligent_mediator: ...
@@ -172,24 +181,28 @@ concept_specialized_intelligent_system
 => nrel_main_idtf:
     [специализированная интеллектуальная система] (* <- lang_ru;; *);
     [specialized intelligent system] (* <- lang_en;; *);;
+concept_specialized_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_orchestrator_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf:
     [ИС-оркестратор] (* <- lang_ru;; *);
     [orchestrator intelligent system] (* <- lang_en;; *);;
+concept_orchestrator_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_evaluator_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf:
     [ИС-оценщик] (* <- lang_ru;; *);
     [evaluator intelligent system] (* <- lang_en;; *);;
+concept_evaluator_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 concept_repository_intelligent_system
 <- sc_node_class;
 => nrel_main_idtf:
     [ИС-репозиторий знаний] (* <- lang_ru;; *);
     [repository intelligent system] (* <- lang_en;; *);;
+concept_repository_intelligent_system <= nrel_inclusion: concept_intelligent_system;;
 
 // ---------------------------------------------------------------------
 // Атрибутный уровень: идентификатор системы, версия, владелец.
@@ -199,11 +212,13 @@ concept_system_owner
 <- sc_node_class;
 => nrel_main_idtf: [владелец интеллектуальной системы] (* <- lang_ru;; *);
 => nrel_main_idtf: [system owner] (* <- lang_en;; *);;
+concept_system_owner <= nrel_inclusion: concept_user;;
 
 concept_system_version
 <- sc_node_class;
 => nrel_main_idtf: [версия интеллектуальной системы] (* <- lang_ru;; *);
 => nrel_main_idtf: [system version] (* <- lang_en;; *);;
+concept_system_version <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Ограничение: каждая ИС обладает спецификацией возможностей.

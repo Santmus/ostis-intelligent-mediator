@@ -69,31 +69,37 @@ concept_centralized_community
 <- sc_node_class;
 => nrel_main_idtf: [централизованное сообщество ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [centralized community] (* <- lang_en;; *);;
+concept_centralized_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_decentralized_community
 <- sc_node_class;
 => nrel_main_idtf: [децентрализованное сообщество ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [decentralized community] (* <- lang_en;; *);;
+concept_decentralized_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_hierarchical_community
 <- sc_node_class;
 => nrel_main_idtf: [иерархическое сообщество ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [hierarchical community] (* <- lang_en;; *);;
+concept_hierarchical_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_federated_community
 <- sc_node_class;
 => nrel_main_idtf: [федеративное сообщество ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [federated community] (* <- lang_en;; *);;
+concept_federated_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_peer_to_peer_community
 <- sc_node_class;
 => nrel_main_idtf: [одноранговое сообщество ИС] (* <- lang_ru;; *);
 => nrel_main_idtf: [peer-to-peer community] (* <- lang_en;; *);;
+concept_peer_to_peer_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_hub_and_spoke_community
 <- sc_node_class;
 => nrel_main_idtf: [сообщество ИС типа «концентратор-лучи»] (* <- lang_ru;; *);
 => nrel_main_idtf: [hub-and-spoke community] (* <- lang_en;; *);;
+concept_hub_and_spoke_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 // ---------------------------------------------------------------------
 // Разбиение по режиму кооперации (3 базовых режима: cooperative,
@@ -113,21 +119,25 @@ concept_community_of_intelligent_systems <= nrel_subdividing: ...
 concept_cooperative_community
 <- sc_node_class;
 => nrel_main_idtf: [кооперативное сообщество ИС] (* <- lang_ru;; *);;
+concept_cooperative_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_competitive_community
 <- sc_node_class;
 => nrel_main_idtf: [конкурентное сообщество ИС] (* <- lang_ru;; *);;
+concept_competitive_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_hybrid_mode_community
 <- sc_node_class;
 => nrel_main_idtf:
     [гибридное по режиму кооперации сообщество ИС] (* <- lang_ru;; *);;
+concept_hybrid_mode_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 concept_llm_multi_agent_community
 <- sc_node_class;
 => nrel_main_idtf:
     [LLM-MAS сообщество ИС] (* <- lang_ru;; *);
     [LLM-Multi-Agent community] (* <- lang_en;; *);;
+concept_llm_multi_agent_community <= nrel_inclusion: concept_community_of_intelligent_systems;;
 
 // ---------------------------------------------------------------------
 // Стратегия формирования коалиции (Coalition Formation Strategy).
@@ -139,6 +149,7 @@ concept_coalition_formation_strategy
 => nrel_main_idtf:
     [стратегия формирования коалиции] (* <- lang_ru;; *);
     [coalition formation strategy] (* <- lang_en;; *);;
+concept_coalition_formation_strategy <= nrel_inclusion: concept_entity_group_control;;
 
 concept_coalition_formation_strategy <= nrel_subdividing: ...
 (*
@@ -154,26 +165,33 @@ concept_coalition_formation_strategy <= nrel_subdividing: ...
 concept_strategy_cooperative_formation
 <- sc_node_class;
 => nrel_main_idtf: [кооперативная стратегия формирования] (* <- lang_ru;; *);;
+concept_strategy_cooperative_formation <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_competitive_formation
 <- sc_node_class;
 => nrel_main_idtf: [конкурентная стратегия формирования] (* <- lang_ru;; *);;
+concept_strategy_competitive_formation <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_hybrid_formation
 <- sc_node_class;
 => nrel_main_idtf: [гибридная стратегия формирования] (* <- lang_ru;; *);;
+concept_strategy_hybrid_formation <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_capability_match_based
 <- sc_node_class;
 => nrel_main_idtf:
     [стратегия, основанная на функции match(σ, s)] (* <- lang_ru;; *);;
+concept_strategy_capability_match_based <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_trust_constrained
 <- sc_node_class;
 => nrel_main_idtf: [стратегия с ограничениями доверия] (* <- lang_ru;; *);;
+concept_strategy_trust_constrained <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_resource_aware
 <- sc_node_class;
 => nrel_main_idtf: [ресурсочувствительная стратегия] (* <- lang_ru;; *);;
+concept_strategy_resource_aware <= nrel_inclusion: concept_entity_group_control;;
 concept_strategy_context_compat_optimal
 <- sc_node_class;
 => nrel_main_idtf:
     [стратегия, максимизирующая ctx_compat] (* <- lang_ru;; *);;
+concept_strategy_context_compat_optimal <= nrel_inclusion: concept_entity_group_control;;
 
 // ---------------------------------------------------------------------
 // Состояния жизненного цикла сообщества.
@@ -184,6 +202,7 @@ concept_community_lifecycle_state
 => nrel_main_idtf:
     [состояние жизненного цикла сообщества] (* <- lang_ru;; *);
     [community lifecycle state] (* <- lang_en;; *);;
+concept_community_lifecycle_state <= nrel_inclusion: concept_entity_group_process;;
 
 concept_community_lifecycle_state <= nrel_subdividing: ...
 (*
@@ -197,18 +216,23 @@ concept_community_lifecycle_state <= nrel_subdividing: ...
 concept_state_proposed
 <- sc_node_class;
 => nrel_main_idtf: [предложенное состояние] (* <- lang_ru;; *);;
+concept_state_proposed <= nrel_inclusion: concept_community_lifecycle_state;;
 concept_state_formed
 <- sc_node_class;
 => nrel_main_idtf: [сформированное состояние] (* <- lang_ru;; *);;
+concept_state_formed <= nrel_inclusion: concept_community_lifecycle_state;;
 concept_state_active
 <- sc_node_class;
 => nrel_main_idtf: [активное состояние] (* <- lang_ru;; *);;
+concept_state_active <= nrel_inclusion: concept_community_lifecycle_state;;
 concept_state_reconfiguring
 <- sc_node_class;
 => nrel_main_idtf: [реконфигурируемое состояние] (* <- lang_ru;; *);;
+concept_state_reconfiguring <= nrel_inclusion: concept_community_lifecycle_state;;
 concept_state_dissolved
 <- sc_node_class;
 => nrel_main_idtf: [распущенное состояние] (* <- lang_ru;; *);;
+concept_state_dissolved <= nrel_inclusion: concept_community_lifecycle_state;;
 
 // ---------------------------------------------------------------------
 // Ограничение покрытия декомпозиции.

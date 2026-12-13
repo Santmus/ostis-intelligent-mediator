@@ -192,7 +192,7 @@ sc-ссылках KB выровнены обозначения `match` (`w_I`, `
 | Проверка | Результат |
 |---|---|
 | Сборка `cmake --build build` | Успешно |
-| `ctest --test-dir build --output-on-failure` | 151 из 151 теста пройдены (13.12.2026, включая `AgentComputeSimType` и страж расхождений) |
+| `ctest --test-dir build --output-on-failure` | 152 из 152 теста пройдены (13.12.2026, включая `AgentComputeSimType`, страж расхождений и сквозной тест 4-уровневой таксономии на реальной KB) |
 | Сборка KB (`sc-builder --clear`) | Успешно, без ошибок |
 
 ## 3. Состав агентов — сводка
@@ -1289,6 +1289,17 @@ DAG гарантирует `sim_T ≤ 1`. Результат — максиму�
 `src/module/trust_module.cpp`, `tests/test_agent_compute_sim_type.cpp`,
 `ostis_kb_user_ecosystem/concepts/{capabilities.scs,sc_agent_realizations.scs}`,
 `agents_vault/AgentComputeSimType.md`.
+
+**Дополнение 13.12.2026 (таксономия, `TaskTypeTaxonomy Commission`):**
+в `capabilities.scs` построена 4-уровневая предметно-нейтральная таксономия
+`concept_task_type` (Вариант А, ратификация В-1), а семь групп
+`concept_entity_group_*` привязаны к `concept_interaction_entity` с добавлением
+445 дуг `nrel_inclusion` по предметным классам KB (ратификация В-3). Максимальная
+глубина таксономии KB выросла с 3 до 7 уровней. При сквозной проверке на
+реальной KB выявлено, что дуга `X <= nrel_inclusion: Y;;` хранится в памяти
+как `Y → X` (от родителя к потомку) — обход в `taxonomy_utils.hpp` приведён
+к этому формату, а в `test_load_real_kb.cpp` добавлен тест чисел `sim_T`
+на реальной таксономии (всего 152/152 теста).
 
 ## 6. Сильные стороны реализации
 

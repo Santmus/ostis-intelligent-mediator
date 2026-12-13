@@ -46,6 +46,7 @@ concept_ontology
 => nrel_main_idtf:
     [онтология] (* <- lang_ru;; *);
     [ontology] (* <- lang_en;; *);;
+concept_ontology <= nrel_inclusion: concept_ontological_artifact;;
 
 // ---------------------------------------------------------------------
 // Компоненты кортежа M_int = <E, R, A, F>.
@@ -143,42 +144,49 @@ concept_entity_group_subject
 => nrel_main_idtf: [субъектная группа классов] (* <- lang_ru;; *);
 => nrel_main_idtf: [subject class group] (* <- lang_en;; *);
 => nrel_idtf: [E_subj];;
+concept_entity_group_subject <= nrel_inclusion: concept_interaction_entity;;
 
 concept_entity_group_goal
 <- sc_node_class;
 => nrel_main_idtf: [целевая группа классов] (* <- lang_ru;; *);
 => nrel_main_idtf: [goal class group] (* <- lang_en;; *);
 => nrel_idtf: [E_goal];;
+concept_entity_group_goal <= nrel_inclusion: concept_interaction_entity;;
 
 concept_entity_group_participant
 <- sc_node_class;
 => nrel_main_idtf: [группа классов участников] (* <- lang_ru;; *);
 => nrel_main_idtf: [participant class group] (* <- lang_en;; *);
 => nrel_idtf: [E_part];;
+concept_entity_group_participant <= nrel_inclusion: concept_interaction_entity;;
 
 concept_entity_group_process
 <- sc_node_class;
 => nrel_main_idtf: [процессная группа классов] (* <- lang_ru;; *);
 => nrel_main_idtf: [process class group] (* <- lang_en;; *);
 => nrel_idtf: [E_proc];;
+concept_entity_group_process <= nrel_inclusion: concept_interaction_entity;;
 
 concept_entity_group_context
 <- sc_node_class;
 => nrel_main_idtf: [контекстная группа классов] (* <- lang_ru;; *);
 => nrel_main_idtf: [context class group] (* <- lang_en;; *);
 => nrel_idtf: [E_ctx];;
+concept_entity_group_context <= nrel_inclusion: concept_interaction_entity;;
 
 concept_entity_group_result
 <- sc_node_class;
 => nrel_main_idtf: [результирующая группа классов] (* <- lang_ru;; *);
 => nrel_main_idtf: [result class group] (* <- lang_en;; *);
 => nrel_idtf: [E_result];;
+concept_entity_group_result <= nrel_inclusion: concept_interaction_entity;;
 
 concept_entity_group_control
 <- sc_node_class;
 => nrel_main_idtf: [управляющая группа классов] (* <- lang_ru;; *);
 => nrel_main_idtf: [control class group] (* <- lang_en;; *);
 => nrel_idtf: [E_ctrl];;
+concept_entity_group_control <= nrel_inclusion: concept_interaction_entity;;
 
 definition -> definition_entity_groups: ...
 (*
@@ -214,6 +222,7 @@ concept_auxiliary_class_group
     [вспомогательная классификация классов второго уровня]
    (* <- lang_ru;; *);
     [auxiliary second-level class group] (* <- lang_en;; *);;
+concept_auxiliary_class_group <= nrel_inclusion: concept_interaction_entity;;
 
 concept_auxiliary_class_group <= nrel_subdividing: ...
 (*
@@ -325,36 +334,42 @@ concept_relation_subset_structural
 => nrel_main_idtf:
     [структурные отношения R_str] (* <- lang_ru;; *);
 => nrel_idtf: [R_str];;
+concept_relation_subset_structural <= nrel_inclusion: concept_relation_set;;
 
 concept_relation_subset_intentional
 <- sc_node_class;
 => nrel_main_idtf:
     [интенциональные отношения R_goal] (* <- lang_ru;; *);
 => nrel_idtf: [R_goal];;
+concept_relation_subset_intentional <= nrel_inclusion: concept_relation_set;;
 
 concept_relation_subset_context
 <- sc_node_class;
 => nrel_main_idtf:
     [контекстные отношения R_ctx] (* <- lang_ru;; *);
 => nrel_idtf: [R_ctx];;
+concept_relation_subset_context <= nrel_inclusion: concept_relation_set;;
 
 concept_relation_subset_task
 <- sc_node_class;
 => nrel_main_idtf:
     [задачные отношения R_task] (* <- lang_ru;; *);
 => nrel_idtf: [R_task];;
+concept_relation_subset_task <= nrel_inclusion: concept_relation_set;;
 
 concept_relation_subset_execution
 <- sc_node_class;
 => nrel_main_idtf:
     [исполнительные отношения R_exec] (* <- lang_ru;; *);
 => nrel_idtf: [R_exec];;
+concept_relation_subset_execution <= nrel_inclusion: concept_relation_set;;
 
 concept_relation_subset_provenance
 <- sc_node_class;
 => nrel_main_idtf:
     [провенансные отношения R_prov] (* <- lang_ru;; *);
 => nrel_idtf: [R_prov];;
+concept_relation_subset_provenance <= nrel_inclusion: concept_relation_set;;
 
 concept_relation_subset_control
 <- sc_node_class;
@@ -362,6 +377,7 @@ concept_relation_subset_control
     [управляющие отношения R_ctrl] (* <- lang_ru;; *);
     [control relations R_ctrl] (* <- lang_en;; *);
 => nrel_idtf: [R_ctrl];;
+concept_relation_subset_control <= nrel_inclusion: concept_relation_set;;
 
 definition -> definition_relation_subset_control: ...
 (*
