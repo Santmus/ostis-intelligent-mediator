@@ -129,7 +129,7 @@ test_task_type_similarity => nrel_main_idtf:
 test_task_type_similarity => nrel_test_calculation:
     [sim_T(τ, {τ}) = 2·depth(τ) / (depth(τ) + depth(τ)) = 1.
      Для разных типов используется depth(lcs(τ_σ, τ_s));
-     по множеству T_s берётся максимум.] (* <- lang_ru;; *);;
+     по множеству T_s берётся максимум; depth(root) = 1.] (* <- lang_ru;; *);;
 test_task_type_similarity => nrel_expected_answer: answer_tm5;;
 
 answer_tm5 <- concept_expected_answer;;

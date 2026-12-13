@@ -95,3 +95,15 @@ add_dependencies(ostis-ps-trust-tests generate_kb_test_config)
 
 include(GoogleTest)
 gtest_discover_tests(ostis-ps-trust-tests)
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME KbFormulaDriftGuard.ChecksAllScLinksAgainstChapterTwo
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_kb_formula_drift.py --kb-dir ${OSTIS_KB_SOURCE_DIR}
+    )
+    add_test(
+        NAME KbFormulaDriftGuard.SelfTestDetectsStaleFormulas
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_kb_formula_drift.py --kb-dir ${OSTIS_KB_SOURCE_DIR} --self-test
+    )
+endif()
