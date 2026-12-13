@@ -207,7 +207,7 @@ attached to "security sc-agents" and to the adaptive interface +
 
 - `rule_compute_match_function` — `match(σ,s)=w_T·sim_T+w_I·sim_I+w_O·sim_O+w_C·ctx_compat+w_Q·qos_score+w_R·trust(s,τ,h)` — **PARTIAL**
 - `rule_assignment_admissibility` — `assign(σ,s) ← match(σ,s|C)≥θ ∧ valid(C,L_s) ∧ permit(view(C,s),s,C) ∧ available(s,C)` — **PARTIAL** → ✅ three of the four conjuncts implemented, [[AgentAllocateSubtasks]] (`match` value and `valid` are taken as given; the KB text itself carried a stale two-conjunct edition until 2026-09-13)
-- `rule_coalition_optimization` — `χ*=arg max Σ match(σ,χ(σ))` under coverage∧consistent — **PARTIAL**
+- `rule_coalition_optimization` — `χ*=arg max Σ_σ (1/k(σ))·Σ_{s∈χ(σ)} match(σ,s|C)` under coverage∧consistent — **PARTIAL** (step 2.3 top-k implemented in [[AgentAllocateSubtasks]]; exact under separable constraints)
 - `rule_handle_no_admissible_assignment` — IF no admissible s THEN recursive decomposition/integrity_violation — **READY** → ✅ mechanical part implemented, [[AgentHandleNoAdmissibleAssignment]] (the "no admissible executor" premise itself is trusted from the caller, not recomputed — match() remains undefined; see below)
 
 The match() formula is explicit, but most terms are still undefined.

@@ -22,9 +22,9 @@ rule -> rule_compute_match_function: ...
         -> [If: concept_subtask(σ) ∧ concept_intelligent_system(s)
                 ∧ has_capability_profile(s, Cap_s),
             Then: match(σ, s | C) = w_T·sim_T(τ_σ, T_s)
-                  + w_In·sim_In(σ, In_s) + w_Out·sim_Out(σ, Out_s)
-                  + w_C·ctx_compat(C, s) + w_Q·qos(Q_s, σ)
-                  + w_R·trust(s, σ | C_h(s)).
+                  + w_I·sim_I(In_σ, In_s) + w_O·sim_O(Out_σ, Out_s)
+                  + w_C·ctx_compat(C, s) + w_Q·qos_score(s, τ_σ)
+                  + w_R·trust(s, τ_σ | C_h(s)).
                   sim_T задаётся мерой Ву—Палмера; остальные компоненты
                   и веса фиксируются по правилам верификации модели.]
            (* <- lang_ru;; *);;
@@ -58,7 +58,7 @@ rule -> rule_coalition_optimization: ...
     <= nrel_sc_text_translation: ...
     (*
         -> [χ* = arg max_{χ : T(q) ⇀ P(S) ∖ {∅}}
-                 Σ_{σ ∈ T(q)} Σ_{s ∈ χ(σ)} match(σ, s | C)
+                 Σ_{σ ∈ T(q)} (1/k(σ))·Σ_{s ∈ χ(σ)} match(σ, s | C)
             s.t. ∀σ ∀s ∈ χ(σ). assignable(σ, s, C) = 1,
             |χ(σ)| = k(σ), cover(χ, T(q)) = 1,
             consistent(C, χ) = 1.

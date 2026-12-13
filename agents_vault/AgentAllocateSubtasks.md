@@ -36,7 +36,7 @@ protocol and per-decision justification in
 | C++ class | `AgentAllocateSubtasks : public ScActionInitiatedAgent` |
 | Files | `src/agent/agent_allocate_subtasks.{hpp,cpp}` |
 | Role | Operationalizes `rule_assignment_admissibility` (`rules/rules_allocation.scs`) and step 2.3 of the greedy allocation listing of chapter 2 |
-| KB declaration | `rules/rules_allocation.scs`; OSTIS `abstract_sc_agent` declaration in `concepts/sc_agent_realizations.scs` (27th agent) |
+| KB declaration | `rules/rules_allocation.scs`; OSTIS `abstract_sc_agent` declaration in `concepts/sc_agent_realizations.scs` (28th agent) |
 | Module | `TrustModule` (see [[AgentComputePiMetric]] for why) |
 
 ## Purpose

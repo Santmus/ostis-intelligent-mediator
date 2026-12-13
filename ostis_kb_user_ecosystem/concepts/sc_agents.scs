@@ -114,7 +114,7 @@ agent_task_allocator
 => nrel_primary_condition:
     [появление concept_subtask без отношения nrel_assigned_to];
 => nrel_agent_input:
-    [подзадачи, Cap(s), контекст, trust(s, σ | C_h(s))];
+    [подзадачи, Cap(s), контекст, trust(s, τ_σ | C_h(s))];
 => nrel_agent_output: [χ : T(q) ⇀ P(S) ∖ {∅}, |χ(σ)| = k(σ),
      assignable = 1, cover = 1, consistent = 1];;
 

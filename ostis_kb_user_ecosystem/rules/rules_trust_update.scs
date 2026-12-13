@@ -155,7 +155,7 @@ rule -> rule_aggregate_trust: ...
         [Прав.(агрегация компонентов доверия)] (* <- lang_ru;; *);;
     <= nrel_sc_text_translation: ...
     (*
-        -> [trust(s, σ | C_h(s)) = λ_rel·t_rel + λ_acc·t_acc
+        -> [trust(s, τ_σ | C_h(s)) = λ_rel·t_rel + λ_acc·t_acc
             + λ_sec·t_sec + λ_tr·t_tr, λ_k ≥ 0, Σ λ_k = 1.
             По умолчанию λ_k = 1/4; отклонение требует предметного
             обоснования, сформулированного до наблюдения результатов.

@@ -21,6 +21,14 @@
 // Процессы жизненного цикла π (concepts/lifecycle_processes.scs)
 // сохраняются: они становятся видами деятельности, инициируемой
 // в определённом состоянии либо при определённом переходе.
+//
+// Соответствие именам состояний статьи OSTIS-2026 (раздел 3.8):
+//   initialized → x_0, validated → x_int, decomposed → x_plan,
+//   allocated → x_assign, in_progress → x_exec,
+//   integrated → x_aggregate, explained → x_verify,
+//   reconfigured → возврат x_exec → x_assign (или x_assign → x_plan),
+//   completed → x_present, partially_completed → x_partial,
+//   clarified → x_clar, failed → x_refuse.
 // =====================================================================
 
 section_concept_mediation_lifecycle

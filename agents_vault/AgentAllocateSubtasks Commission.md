@@ -342,7 +342,7 @@ status: ратифицирован автором 13.09.2026; реализова
 3. `rules/rules_allocation.scs` — объявление класса действия по образцу
    `action_handle_no_admissible_assignment`.
 4. `src/agent/agent_allocate_subtasks.{hpp,cpp}` — по §4.
-5. `concepts/sc_agent_realizations.scs` — декларация 27-го агента по
+5. `concepts/sc_agent_realizations.scs` — декларация 28-го агента по
    паттерну OSTIS `abstract_sc_agent` (как для всех 26).
 6. `tests/test_agent_allocate_subtasks.cpp` — включая воспроизведение
    числового примера `tbl:example_match` (после ратификации В-1).

@@ -64,7 +64,7 @@ and an overview of unimplemented candidates
 
 ## Implemented agents
 
-Twenty-six sc-agents of the `TrustModule` operationalize rules from the
+Twenty-eight sc-agents of the `TrustModule` operationalize rules from the
 `concepts/sc_agents.scs` catalog:
 
 | Group | Agents | Rules file | Status |
@@ -77,7 +77,8 @@ Twenty-six sc-agents of the `TrustModule` operationalize rules from the
 | `agent_explanation_builder` | `AgentBuildExplanation` | `rules_explanation.scs` | partial (structural core of 4 rules) |
 | `agent_coalition_reconfigurator` | `AgentExcludeFromCoalition`, `AgentReassignOnResourceExhaustion` | `rules_coalition_reconfiguration.scs` | partial (2 of 4 rules) |
 | `agent_task_decomposer` | `AgentCheckAcyclicity` | `rules_decomposition.scs` | partial (1 of 3 rules) |
-| `agent_task_allocator` | `AgentHandleNoAdmissibleAssignment` | `rules_allocation.scs` | partial (1 of 4 rules) |
+| `agent_task_allocator` | `AgentAllocateSubtasks`, `AgentHandleNoAdmissibleAssignment` | `rules_allocation.scs` | partial (2 of 4 rules) |
+| lifecycle (constraints) | `AgentRecordStateTransition` | `rules_mediation_orchestration.scs` | partial (mechanical transition + resource/provenance bundle) |
 | security (no single owner) | `AgentDetectAnomalousRequestRate`, `AgentValidateRightToExplanation` | `rules_security_privacy.scs` | partial (2 of 7 rules) |
 | adaptive interface (no single owner) | `AgentEvaluateProgressiveDisclosure`, `AgentChooseModality`, `AgentEvaluateContextAwareLayout` | `rules_user_adaptation.scs` | partial (3 of 6 rules) |
 

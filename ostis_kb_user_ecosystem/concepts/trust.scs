@@ -124,13 +124,13 @@ concept_trust_component_transparency
      предоставления обоснования ν_tr.];;
 
 // ---------------------------------------------------------------------
-// Функция агрегации доверия trust(s, σ | C_h(s)).
+// Функция агрегации доверия trust(s, τ_σ | C_h(s)).
 // ---------------------------------------------------------------------
 
 concept_trust_aggregation_function
 <- sc_node_class;
 => nrel_main_idtf:
-    [функция агрегации доверия trust(s, σ | C_h(s))] (* <- lang_ru;; *);
+    [функция агрегации доверия trust(s, τ_σ | C_h(s))] (* <- lang_ru;; *);
     [trust aggregation function] (* <- lang_en;; *);;
 
 definition -> definition_trust_aggregation: ...
@@ -140,7 +140,7 @@ definition -> definition_trust_aggregation: ...
         [Опр.(агрегация доверия)] (* <- lang_ru;; *);;
     <= nrel_sc_text_translation: ...
     (*
-        -> [trust(s, σ | C_h(s)) = Σ_k λ_k · t_k, где λ_k ≥ 0,
+        -> [trust(s, τ_σ | C_h(s)) = Σ_k λ_k · t_k, где λ_k ≥ 0,
             Σ λ_k = 1. C_h(s) — история взаимодействий именно
             с участником s, отличная от истории пользователя H_u.
             Скалярное значение встраивается в match(σ, s | C);

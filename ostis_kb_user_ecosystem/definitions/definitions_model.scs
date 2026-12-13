@@ -83,8 +83,8 @@ affirmation -> affirmation_capability_match: ...
             (1) assignable(σ, s, C) = 1 ⟺ match(σ, s | C) ≥ θ
             ∧ valid(C, L_s) = 1 ∧ permit(view(C, s), s, C) = 1
             ∧ available(s, C) = 1.
-            match(σ, s | C) = w_T·sim_T + w_In·sim_In + w_Out·sim_Out
-            + w_C·ctx_compat + w_Q·qos + w_R·trust(s, σ | C_h(s)).
+            match(σ, s | C) = w_T·sim_T + w_I·sim_I + w_O·sim_O
+            + w_C·ctx_compat + w_Q·qos_score + w_R·trust(s, τ_σ | C_h(s)).
             Допустимость — свойство пары, не зависящее от остальных
             кандидатов.
             (2) Из S_(σ,C) выбираются k(σ) участников с наибольшими

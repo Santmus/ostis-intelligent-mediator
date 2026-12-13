@@ -6,7 +6,7 @@ tags: [moc, trust-agents, provenance-agents]
 # Ontological descriptions of ostis_ps_user_ecosystem agents
 
 The `TrustModule` module ([[ostis_ps_user_ecosystem]]) contains
-twenty-seven sc-agents: five implement the rules for updating the trust
+twenty-eight sc-agents: five implement the rules for updating the trust
 vector π_tr, one — the computable part of provenance completeness
 metrics, one — detection of anomalous request frequency, one —
 resolution of result conflicts by weighted trust, three — the full life
@@ -345,9 +345,10 @@ decides *when* to call this agent remain open (Phase 2, not started).
 ## Running agents standalone
 
 `ostis_ps_user_ecosystem/scripts/run_agent.py` -- a Python script on top of
-py-sc-client (venv sc-web) for launching any of the 27 agents against a live
+py-sc-client (venv sc-web) for launching any of the 27 agents it covers
+against a live
 sc-server without C++ tests and without a browser JS console; by default
-it runs demo scenarios for all 27 agents in a row using illustrative
+it runs demo scenarios for those 27 in a row using illustrative
 numbers from tests/test_agent_*.cpp. Launch details are in the docstring
 of the file itself. Extended to 24 (from an original 12) during the
 ontology/article/agent consistency check on 2026-09-02, which also caught

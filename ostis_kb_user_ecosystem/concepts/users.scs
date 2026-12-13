@@ -470,3 +470,237 @@ affirmation -> affirmation_user_assertion_metadata: ...
             интеллектуальной системы.] (* <- lang_ru;; *);;
     *);;
 *);;
+
+// ---------------------------------------------------------------------
+// Наследуемая схема параметров M_UC (статья OSTIS-2026, раздел 3.3).
+// Классы привязываются к компонентам U(u) по ссылке, без дублирования
+// профиля, модели действий, среды или устройства.
+// ---------------------------------------------------------------------
+
+concept_user_identification <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf: [Наследуемые параметры идентификации и черт I_u]
+       (* <- lang_ru;; *);;
+    -> concept_user_personal_information;
+       concept_user_demographic_data;
+       concept_user_character_trait;
+       concept_user_characteristic;;
+*);;
+
+concept_user_personal_information
+<- sc_node_class;
+=> nrel_main_idtf: [персональная информация] (* <- lang_ru;; *);
+=> nrel_main_idtf: [personal information] (* <- lang_en;; *);;
+concept_user_personal_information <= nrel_inclusion: concept_user_identification;;
+
+concept_user_demographic_data
+<- sc_node_class;
+=> nrel_main_idtf: [демографические данные] (* <- lang_ru;; *);
+=> nrel_main_idtf: [demographic data] (* <- lang_en;; *);;
+concept_user_demographic_data <= nrel_inclusion: concept_user_identification;;
+
+concept_user_character_trait
+<- sc_node_class;
+=> nrel_main_idtf: [черта характера] (* <- lang_ru;; *);
+=> nrel_main_idtf: [character trait] (* <- lang_en;; *);;
+concept_user_character_trait <= nrel_inclusion: concept_user_identification;;
+
+concept_user_characteristic
+<- sc_node_class;
+=> nrel_main_idtf: [характеристика пользователя] (* <- lang_ru;; *);
+=> nrel_main_idtf: [user characteristic] (* <- lang_en;; *);;
+concept_user_characteristic <= nrel_inclusion: concept_user_identification;;
+
+concept_user_ability_and_skill
+<- sc_node_class;
+=> nrel_main_idtf: [способность и умение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [ability and skill] (* <- lang_en;; *);;
+concept_user_ability_and_skill <= nrel_inclusion: concept_user_competence;;
+
+concept_user_situation_state <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf: [Наследуемые ситуационные параметры S_u]
+       (* <- lang_ru;; *);;
+    -> concept_user_emotional_state;
+       concept_user_physiological_state;
+       concept_user_mental_state;
+       concept_user_mobility;
+       concept_user_nutrition_state;
+       concept_user_facial_expression;;
+*);;
+
+concept_user_emotional_state
+<- sc_node_class;
+=> nrel_main_idtf: [эмоциональное состояние] (* <- lang_ru;; *);
+=> nrel_main_idtf: [emotional state] (* <- lang_en;; *);;
+concept_user_emotional_state <= nrel_inclusion: concept_user_situation_state;;
+
+concept_user_physiological_state
+<- sc_node_class;
+=> nrel_main_idtf: [физиологическое состояние] (* <- lang_ru;; *);
+=> nrel_main_idtf: [physiological state] (* <- lang_en;; *);;
+concept_user_physiological_state <= nrel_inclusion: concept_user_situation_state;;
+
+concept_user_mental_state
+<- sc_node_class;
+=> nrel_main_idtf: [ментальное состояние] (* <- lang_ru;; *);
+=> nrel_main_idtf: [mental state] (* <- lang_en;; *);;
+concept_user_mental_state <= nrel_inclusion: concept_user_situation_state;;
+
+concept_user_mobility
+<- sc_node_class;
+=> nrel_main_idtf: [мобильность пользователя] (* <- lang_ru;; *);
+=> nrel_main_idtf: [user mobility] (* <- lang_en;; *);;
+concept_user_mobility <= nrel_inclusion: concept_user_situation_state;;
+
+concept_user_nutrition_state
+<- sc_node_class;
+=> nrel_main_idtf: [текущее состояние питания] (* <- lang_ru;; *);
+=> nrel_main_idtf: [current nutrition state] (* <- lang_en;; *);;
+concept_user_nutrition_state <= nrel_inclusion: concept_user_situation_state;;
+
+concept_user_facial_expression
+<- sc_node_class;
+=> nrel_main_idtf: [мимика пользователя] (* <- lang_ru;; *);
+=> nrel_main_idtf: [user facial expression] (* <- lang_en;; *);;
+concept_user_facial_expression <= nrel_inclusion: concept_user_situation_state;;
+
+concept_preference_dietary
+<- sc_node_class;
+=> nrel_main_idtf: [диетическое предпочтение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [dietary preference] (* <- lang_en;; *);;
+concept_preference_dietary <= nrel_inclusion: concept_user_preference;;
+
+concept_user_action_model <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf: [Классы действий модели M_UA] (* <- lang_ru;; *);;
+    -> concept_mouse_action;
+       concept_speech_action;
+       concept_tangible_action;
+       concept_touch_action;
+       concept_pen_based_action;;
+*);;
+
+concept_mouse_action
+<- sc_node_class;
+=> nrel_main_idtf: [действие посредством компьютерной мыши] (* <- lang_ru;; *);
+=> nrel_main_idtf: [mouse action] (* <- lang_en;; *);;
+concept_mouse_action <= nrel_inclusion: concept_user_action_model;;
+
+concept_speech_action
+<- sc_node_class;
+=> nrel_main_idtf: [речевое действие] (* <- lang_ru;; *);
+=> nrel_main_idtf: [speech action] (* <- lang_en;; *);;
+concept_speech_action <= nrel_inclusion: concept_user_action_model;;
+
+concept_tangible_action
+<- sc_node_class;
+=> nrel_main_idtf: [осязаемое действие] (* <- lang_ru;; *);
+=> nrel_main_idtf: [tangible action] (* <- lang_en;; *);;
+concept_tangible_action <= nrel_inclusion: concept_user_action_model;;
+
+concept_touch_action
+<- sc_node_class;
+=> nrel_main_idtf: [сенсорное действие] (* <- lang_ru;; *);
+=> nrel_main_idtf: [touch action] (* <- lang_en;; *);;
+concept_touch_action <= nrel_inclusion: concept_user_action_model;;
+
+concept_pen_based_action
+<- sc_node_class;
+=> nrel_main_idtf: [действие посредством пера] (* <- lang_ru;; *);
+=> nrel_main_idtf: [pen-based action] (* <- lang_en;; *);;
+concept_pen_based_action <= nrel_inclusion: concept_user_action_model;;
+
+concept_environment_model <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf: [Параметры модели окружающей среды M_E]
+       (* <- lang_ru;; *);;
+    -> concept_environment_lighting;
+       concept_environment_noise;
+       concept_environment_wind;
+       concept_environment_weather;
+       concept_environment_temperature;
+       concept_environment_location;;
+*);;
+
+concept_environment_lighting
+<- sc_node_class;
+=> nrel_main_idtf: [освещённость] (* <- lang_ru;; *);
+=> nrel_main_idtf: [lighting] (* <- lang_en;; *);;
+concept_environment_lighting <= nrel_inclusion: concept_environment_model;;
+
+concept_environment_noise
+<- sc_node_class;
+=> nrel_main_idtf: [шум] (* <- lang_ru;; *);
+=> nrel_main_idtf: [noise] (* <- lang_en;; *);;
+concept_environment_noise <= nrel_inclusion: concept_environment_model;;
+
+concept_environment_wind
+<- sc_node_class;
+=> nrel_main_idtf: [ветер] (* <- lang_ru;; *);
+=> nrel_main_idtf: [wind] (* <- lang_en;; *);;
+concept_environment_wind <= nrel_inclusion: concept_environment_model;;
+
+concept_environment_weather
+<- sc_node_class;
+=> nrel_main_idtf: [погода] (* <- lang_ru;; *);
+=> nrel_main_idtf: [weather] (* <- lang_en;; *);;
+concept_environment_weather <= nrel_inclusion: concept_environment_model;;
+
+concept_environment_temperature
+<- sc_node_class;
+=> nrel_main_idtf: [температура среды] (* <- lang_ru;; *);
+=> nrel_main_idtf: [environment temperature] (* <- lang_en;; *);;
+concept_environment_temperature <= nrel_inclusion: concept_environment_model;;
+
+concept_environment_location
+<- sc_node_class;
+=> nrel_main_idtf: [местоположение] (* <- lang_ru;; *);
+=> nrel_main_idtf: [location] (* <- lang_en;; *);;
+concept_environment_location <= nrel_inclusion: concept_environment_model;;
+
+concept_device_model <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf: [Параметры модели устройства M_D] (* <- lang_ru;; *);;
+    -> concept_device_screen_size;
+       concept_device_screen_type;
+       concept_device_keyboard;;
+*);;
+
+concept_device_screen_size
+<- sc_node_class;
+=> nrel_main_idtf: [размер экрана] (* <- lang_ru;; *);
+=> nrel_main_idtf: [screen size] (* <- lang_en;; *);;
+concept_device_screen_size <= nrel_inclusion: concept_device_model;;
+
+concept_device_screen_type
+<- sc_node_class;
+=> nrel_main_idtf: [тип экрана] (* <- lang_ru;; *);
+=> nrel_main_idtf: [screen type] (* <- lang_en;; *);;
+concept_device_screen_type <= nrel_inclusion: concept_device_model;;
+
+concept_device_keyboard
+<- sc_node_class;
+=> nrel_main_idtf: [клавиатура устройства] (* <- lang_ru;; *);
+=> nrel_main_idtf: [device keyboard] (* <- lang_en;; *);;
+concept_device_keyboard <= nrel_inclusion: concept_device_model;;
+
+definition -> definition_m_uc_inherited_parameters: ...
+(*
+    -> rrel_key_sc_element: concept_usage_context_model;;
+    => nrel_main_idtf: [Опр.(наследуемые параметры M_UC)]
+       (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [M_U декомпозируется в 12 параметров: персональная информация,
+            демографические данные, способности и умения, черты характера,
+            характеристики, эмоциональное, физиологическое и ментальное
+            состояния, мобильность, роль, питание, мимика. M_UA включает
+            5 классов действий (мышь, речь, осязание, сенсорный ввод, перо);
+            M_E — 6 параметров (освещённость, шум, ветер, погода,
+            температура, местоположение); M_D — 3 параметра (размер экрана,
+            тип экрана, клавиатура). Событие M_UA типизируется через
+            nrel_event_action_model и связывается с записью происхождения.]
+           (* <- lang_ru;; *);;
+    *);;
+*);;

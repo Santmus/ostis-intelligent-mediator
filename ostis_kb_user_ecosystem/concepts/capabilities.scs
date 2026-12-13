@@ -284,13 +284,13 @@ definition -> definition_capability_match: ...
     <= nrel_sc_text_translation: ...
     (*
         -> [match(σ, s | C) = w_T·sim_T(τ_σ, T_s)
-            + w_In·sim_In(σ, In_s) + w_Out·sim_Out(σ, Out_s)
-            + w_C·ctx_compat(C, s) + w_Q·qos(Q_s, σ)
-            + w_R·trust(s, σ | C_h(s)), где w_k ≥ 0 и Σw_k = 1.
-            trust(s, σ | C_h(s)) = Σ_k λ_k·t_k, λ_k ≥ 0, Σλ_k = 1.
+            + w_I·sim_I(In_σ, In_s) + w_O·sim_O(Out_σ, Out_s)
+            + w_C·ctx_compat(C, s) + w_Q·qos_score(s, τ_σ)
+            + w_R·trust(s, τ_σ | C_h(s)), где w_k ≥ 0 и Σw_k = 1.
+            trust(s, τ_σ | C_h(s)) = Σ_k λ_k·t_k, λ_k ≥ 0, Σλ_k = 1.
             C_h(s) содержит историю взаимодействий именно с участником s,
-            а не общую историю пользователя H_u. Компоненты sim_In,
-            sim_Out, qos и веса относятся к свободным параметрам модели.]
+            а не общую историю пользователя H_u. Компоненты sim_I,
+            sim_O, qos_score и веса относятся к свободным параметрам модели.]
            (* <- lang_ru;; *);;
     *);;
 *);;
@@ -311,7 +311,7 @@ definition -> definition_task_type_similarity: ...
         -> [sim_T(τ_σ, T_s) = max_{τ_s ∈ T_s}
             2·depth(lcs(τ_σ, τ_s)) / (depth(τ_σ) + depth(τ_s)),
             где lcs — ближайший общий надкласс в таксономии C,
-            а depth — глубина класса от корня. Мера равна 1 при
+            а depth — глубина класса с depth(root) = 1. Мера равна 1 при
             совпадении типов; максимум по T_s означает, что достаточно
             одной подходящей компетенции участника.]
            (* <- lang_ru;; *);;
@@ -377,7 +377,7 @@ affirmation -> affirmation_coalition_optimization: ...
         [Утв.(задача формирования коалиции)] (* <- lang_ru;; *);;
     <= nrel_sc_text_translation: ...
     (*
-        -> [max_χ Σ_{σ ∈ T(q)} Σ_{s ∈ χ(σ)} match(σ, s | C)
+        -> [max_χ Σ_{σ ∈ T(q)} (1/k(σ))·Σ_{s ∈ χ(σ)} match(σ, s | C)
             при ∀σ ∀s ∈ χ(σ). assignable(σ, s, C) = 1,
             |χ(σ)| = k(σ), cover(χ, T(q)) = 1,
             consistent(C, χ) = 1, где
