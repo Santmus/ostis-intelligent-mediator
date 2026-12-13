@@ -617,3 +617,117 @@ affirmation -> affirmation_greedy_allocation_conditions: ...
             d_max.] (* <- lang_ru;; *);;
     *);;
 *);;
+
+affirmation -> affirmation_greedy_allocation_optimal: ...
+(*
+    -> rrel_key_sc_element: concept_capability_match_function;;
+    => nrel_main_idtf:
+        [Утв.(оптимальность жадного назначения при сепарабельных ограничениях)]
+       (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [Если ограничение consistent(C, χ) выполнено тождественно,
+            то есть назначения подзадач независимы, то отображение χ*,
+            построенное жадной процедурой algorithm_greedy_subtask_allocation,
+            доставляет максимум целевой функции
+            Σ_{σ ∈ T(q)} (1/k(σ))·Σ_{s ∈ χ(σ)} match(σ, s | C)
+            задачи affirmation_coalition_optimization при заданных
+            кратностях k(σ). Обоснование: целевая функция аддитивна по
+            подзадачам, а S_(σ,C) определяется независимо от остальных
+            назначений, поэтому задача распадается на независимые задачи
+            максимизации, в каждой из которых множитель 1/k(σ) постоянен
+            и максимум достигается на k(σ) наибольших значениях match.]
+           (* <- lang_ru;; *);;
+    *);;
+*);;
+
+algorithm_greedy_subtask_allocation
+<- sc_node_class;
+=> nrel_main_idtf:
+    [алгоритм: жадная процедура семантического распределения подзадач]
+    (* <- lang_ru;; *);
+    [greedy semantic subtask allocation procedure] (* <- lang_en;; *);;
+algorithm_greedy_subtask_allocation <= nrel_inclusion: concept_entity_group_control;;
+
+definition -> definition_greedy_subtask_allocation: ...
+(*
+    -> rrel_key_sc_element: algorithm_greedy_subtask_allocation;;
+    => nrel_main_idtf: [Опр.(жадная процедура распределения подзадач)]
+       (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [Вход: ациклический граф подзадач T(q), множество участников S,
+            контекст C, порог θ, бюджет переназначений b_q, предельная
+            глубина перепланирования d_max.
+            Выход: частичное отображение χ : T(q) ⇀ P(S) ∖ {∅} либо отказ
+            ⊥_fail.
+            1. Упорядочить T(q) топологически по dependsOn; d ← d_max.
+            2. Для каждой σ_i в топологическом порядке:
+               2.1. Сформировать S_(σ_i,C) = {s ∈ S | assignable(σ_i, s, C) = 1}.
+               2.2. Если |S_(σ_i,C)| < k(σ_i): (а) если d > 0 — повторная
+                    декомпозиция с конечным ветвлением, d ← d − 1, включение
+                    новых подзадач в топологический порядок и возврат к 2.1;
+                    (б) иначе — возвратить ⊥_fail с кодом блокирующего условия.
+               2.3. Выбрать χ(σ_i) ⊆ S_(σ_i,C) из k(σ_i) участников с
+                    наибольшими match(σ_i, s | C).
+               2.4. Зафиксировать акты назначения в R_prov.
+               2.5. Если исполнитель отказал или недоступен и b_q > 0:
+                    b_q ← b_q − 1, удалить его из S_(σ_i,C) и перейти к 2.2.
+            3. Если все подзадачи назначены: возвратить χ.
+            Сложность: O((|T(q)| + d_max·β)·|S|·depth(C)), где β — верхняя
+            граница ветвления при повторной декомпозиции. Шаги 2.1 и 2.3
+            реализованы агентом AgentAllocateSubtasks; вычисление sim_T —
+            AgentComputeSimType.] (* <- lang_ru;; *);;
+    *);;
+*);;
+
+affirmation -> affirmation_coalition_competency_coverage: ...
+(*
+    -> rrel_key_sc_element: concept_capability_match_function;;
+    => nrel_main_idtf:
+        [Утв.(субмодулярное покрытие компетенций коалицией)]
+       (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [Для одной подзадачи σ, требующей совместной работы нескольких
+            систем, задача выбора коалиции имеет вид:
+            max_{K ⊆ S, |K| ≤ k} |∪_{s ∈ K} T_s|
+            при assignable(σ, s, C) = 1 для всех s ∈ K,
+            где T_s — множество типов задач системы s (nrel_applies_to
+            профиля Cap(s)), k — верхняя граница размера коалиции.
+            Функция f(K) = |∪_{s ∈ K} T_s| монотонна и субмодулярна:
+            добавление участника к меньшей коалиции даёт не меньший
+            предельный выигрыш, чем добавление его к большей коалиции.]
+           (* <- lang_ru;; *);;
+    *);;
+*);;
+
+theorem_nemhauser_wolsey_fisher_coverage
+<- sc_node_class;
+=> nrel_main_idtf:
+    [теорема Немхаузера—Уолси—Фишера о жадном покрытии]
+    (* <- lang_ru;; *);
+    [Nemhauser-Wolsey-Fisher submodular coverage theorem] (* <- lang_en;; *);;
+theorem_nemhauser_wolsey_fisher_coverage <= nrel_inclusion: concept_entity_group_control;;
+
+definition -> definition_nemhauser_wolsey_fisher_coverage: ...
+(*
+    -> rrel_key_sc_element: theorem_nemhauser_wolsey_fisher_coverage;;
+    => nrel_main_idtf: [Опр.(гарантия 1 − 1/e для субмодулярного покрытия)]
+       (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [К задаче affirmation_coalition_competency_coverage применима
+            теорема Немхаузера—Уолси—Фишера: жадный алгоритм последовательного
+            включения участника с максимальным предельным вкладом достигает
+            значения целевой функции не менее (1 − 1/e) ≈ 0,632 от оптимума
+            f(K*). Это другая задача и другой алгоритм, нежели в
+            algorithm_greedy_subtask_allocation: там максимизируется
+            аддитивная средняя применимость, здесь — субмодулярное покрытие
+            типов компетенций. Перенос гарантии (1 − 1/e) на задачу
+            affirmation_coalition_optimization неправомерен: при
+            сепарабельных ограничениях для неё справедливо более сильное
+            affirmation_greedy_allocation_optimal, а при связывающих
+            гарантия отсутствует.] (* <- lang_ru;; *);;
+    *);;
+*);;

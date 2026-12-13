@@ -290,7 +290,49 @@ def check_kb(kb_dir: Path) -> tuple[list[Finding], int]:
             )
 
     findings.extend(check_taxonomy(kb_dir))
+    findings.extend(check_allocation_contour(kb_dir))
     return findings, len(links)
+
+
+ALLOCATION_CONTOUR_ANCHORS: list[tuple[str, list[tuple[str, str]]]] = [
+    (
+        "affirmation_greedy_allocation_optimal",
+        [(r"1/k\(σ\)", "усреднение 1/k(σ)"), (r"consistent\(C,\s*χ\)", "условие сепарабельности consistent(C, χ)")],
+    ),
+    (
+        "algorithm_greedy_subtask_allocation",
+        [(r"2\.3\.", "шаг 2.3 выбора top-k"), (r"2\.5\.", "шаг 2.5 переназначения по b_q"), (r"depth\(C\)", "оценка сложности")],
+    ),
+    (
+        "affirmation_coalition_competency_coverage",
+        [(r"\|∪_\{s\s*∈\s*K\}\s*T_s\|", "покрытие типов компетенций"), (r"субмодулярн", "субмодулярность f(K)")],
+    ),
+    (
+        "theorem_nemhauser_wolsey_fisher_coverage",
+        [(r"1\s*−\s*1/e", "гарантия 1 − 1/e"), (r"неправомерен", "запрет переноса гарантии на задачу назначения")],
+    ),
+]
+
+
+def check_allocation_contour(kb_dir: Path) -> list[Finding]:
+    capabilities = kb_dir / "concepts" / "capabilities.scs"
+    if not capabilities.is_file():
+        return [Finding("concepts/capabilities.scs", 0, "alloc.missing_file", "файл не найден")]
+    code = COMMENT_RE.sub("", capabilities.read_text(encoding="utf-8"))
+    findings: list[Finding] = []
+    for element_idtf, anchors in ALLOCATION_CONTOUR_ANCHORS:
+        if not re.search(rf"\b{re.escape(element_idtf)}\b", code):
+            findings.append(
+                Finding("concepts/capabilities.scs", 0, "alloc.missing_block", f"отсутствует блок {element_idtf}")
+            )
+            continue
+        normalized = normalize_ws(code)
+        for pattern, desc in anchors:
+            if not re.search(pattern, normalized):
+                findings.append(
+                    Finding("concepts/capabilities.scs", 0, f"alloc.{element_idtf}", f"нет маркера: {desc}")
+                )
+    return findings
 
 
 ENTITY_GROUPS = [

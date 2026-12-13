@@ -46,8 +46,9 @@ answer_tm1 => nrel_main_idtf:
      назначение допустимо только при valid = permit = available = 1.]
     (* <- lang_ru;; *);;
 
-// TM2–TM4 не содержат полной покомпонентной разбивки, поэтому их
-// агрегированные значения остаются иллюстративными и не пересчитываются.
+// TM2–TM4 пересчитаны 13.12.2026: агрегированные значения match принимаются
+// как заданные входы (покомпонентная разбивка свободных слагаемых отсутствует),
+// а все производные величины вычислены точно по формулам главы 2 и фикстурам KB.
 
 // ---------------------------------------------------------------------
 // TM2: Ранжирование кандидатов после проверки допустимости.
@@ -58,19 +59,25 @@ test_match_ranking_alternatives => nrel_main_idtf:
     [TM2. Сравнение трёх ИС-кандидатов на subtask_ranking]
     (* <- lang_ru;; *);;
 test_match_ranking_alternatives => nrel_test_calculation:
-    [match(σ_ranking, ranker_v1 | C) = 0.84;
+    [Заданные агрегаты: match(σ_ranking, ranker_v1 | C) = 0.84;
      match(σ_ranking, ranker_alt | C) = 0.79;
      match(σ_ranking, hybrid_ranker | C) = 0.72.
-     Все проходят θ = 0.70; включение в S_(σ,C) дополнительно требует
-     valid = permit = available = 1. При k = 1 выбирается ranker_v1
-     как наибольший match среди допустимых.] (* <- lang_ru;; *);;
+     Запасы над порогом θ = 0.70: 0.84 − 0.70 = 0.14;
+     0.79 − 0.70 = 0.09; 0.72 − 0.70 = 0.02. Все три проходят θ;
+     включение в S_(σ,C) дополнительно требует valid = permit =
+     available = 1. При k(σ) = 1 выбирается ranker_v1.
+     Вклад доверия из trust_comparison_001 (examples/example_trust.scs)
+     при w_R = 0.25: energy_model_v1: 0.25·0.91 = 0.2275;
+     energy_model_v2: 0.25·0.82 = 0.2050; hybrid_es: 0.25·0.74 = 0.1850;
+     разности вкладов: 0.0225 и 0.0200.] (* <- lang_ru;; *);;
 test_match_ranking_alternatives => nrel_expected_answer:
     answer_tm2;;
 
 answer_tm2 <- concept_expected_answer;;
 answer_tm2 => nrel_main_idtf:
     [χ(σ_ranking) = {intelligent_system_ranker} при выполнении всех
-     четырёх условий assignable.] (* <- lang_ru;; *);;
+     четырёх условий assignable. Порядок кандидатов по убыванию match:
+     ranker_v1 > ranker_alt > hybrid_ranker.] (* <- lang_ru;; *);;
 
 // ---------------------------------------------------------------------
 // TM3: Пересчёт после изменения доверия.
@@ -78,16 +85,29 @@ answer_tm2 => nrel_main_idtf:
 
 test_match_after_failure <- concept_test_capability_match;;
 test_match_after_failure => nrel_main_idtf:
-    [TM3. После отказа ranker_v1 и понижения trust значение match
-     пересчитывается по обновлённой C_h(s). Понижение доверия не
-     увеличивает match при неотрицательном w_R. Если match становится
-     ниже θ, участник исключается из S_(σ,C).]
+    [TM3. Пересчёт match после обновления C_h(s) по фикстурам
+     scenario_trust_assessment.scs: trust_initial = 0.8125,
+     trust_after = 0.82975, trust_drift = 0.806 после инцидента
+     безопасности (ν_sec = 0, η = 0.10). Пусть B — сумма пяти
+     недоверительных слагаемых match при неизменном контексте.]
     (* <- lang_ru;; *);;
+test_match_after_failure => nrel_test_calculation:
+    [При w_R = 0.25 и θ = 0.70:
+     match_after = B + 0.25·0.82975 = B + 0.2074375;
+     match_drift = B + 0.25·0.806 = B + 0.2015;
+     изменение Δmatch = 0.25·(0.806 − 0.82975) = −0.0059375.
+     Пороговое доверие отсечения: trust_min = (0.70 − B)/0.25.
+     Для B = 0.50: trust_min = 0.80; при trust = 0.82975 получаем
+     match = 0.7074375 ≥ 0.70 (допустим); при trust = 0.806 получаем
+     match = 0.7015 ≥ 0.70 (допустим); при снижении trust до 0.78
+     получаем match = 0.50 + 0.25·0.78 = 0.695 < 0.70 — участник
+     исключается из S_(σ,C).] (* <- lang_ru;; *);;
 test_match_after_failure => nrel_expected_answer: answer_tm3;;
 
 answer_tm3 <- concept_expected_answer;;
 answer_tm3 => nrel_main_idtf:
-    [После исключения отказавшего выбирается допустимый кандидат
+    [Понижение доверия уменьшает match на w_R·|Δtrust|. После исключения
+     отказавшего или отсечённого участника выбирается допустимый кандидат
      с наибольшим match; переназначение расходует b_q.]
     (* <- lang_ru;; *);;
 
@@ -97,24 +117,31 @@ answer_tm3 => nrel_main_idtf:
 
 test_coverage_optimization <- concept_test_capability_match;;
 test_coverage_optimization => nrel_main_idtf:
-    [TM4. Для T(request_001) найти χ* с максимальной суммой match
-     при assignable, |χ(σ)| = k(σ), cover = 1 и consistent = 1.]
+    [TM4. Найти χ* с максимумом целевой функции Σ_{σ ∈ T(q)} (1/k(σ))·
+     Σ_{s ∈ χ(σ)} match(σ, s | C) при assignable = 1, |χ(σ)| = k(σ),
+     cover = 1 и consistent = 1 (affirmation_coalition_optimization).]
     (* <- lang_ru;; *);;
 test_coverage_optimization => nrel_test_calculation:
-    [Σ match = match(σ_route, ostis_route_planner | C) +
-              match(σ_energy, energy_model | C) +
-              match(σ_ranking, ranker_v1 | C);
-     второе слагаемое пересчитано в TM1 и равно 0.928;
-     назначения независимы, поэтому покомпонентный максимум совпадает
-     с максимумом суммы и даёт точное решение.]
-    (* <- lang_ru;; *);;
+    [Для request_001 все k(σ) = 1, поэтому 1/k(σ) = 1 и целевая функция
+     совпадает с суммой: match(σ_route, route_planner | C) + 0.928 +
+     match(σ_ranking, ranker | C); значение 0.928 для энергетической
+     подзадачи пересчитано в TM1, остальные два агрегата задаются
+     вызывающей стороной до фиксации свободных слагаемых.
+     Для сквозного примера приложения Г (tbl:example_match) при k(σ_1) = 2:
+     кандидат s_4 отсекается (0.608 < 0.70); шаг 2.3 выбирает
+     χ(σ_1) = {s_1, s_2} со средней оценкой (0.895 + 0.828)/2 = 0.8615
+     и χ(σ_2) = {s_3} с оценкой 0.845; сумма по назначенным подзадачам
+     равна 0.8615 + 0.845 = 1.7065. При тождественно выполненном
+     consistent(C, χ) покомпонентный максимум точен
+     (affirmation_greedy_allocation_optimal).] (* <- lang_ru;; *);;
 test_coverage_optimization => nrel_expected_answer: answer_tm4;;
 
 answer_tm4 <- concept_expected_answer;;
 answer_tm4 => nrel_main_idtf:
-    [χ* = {(σ_route → route_planner),
-           (σ_energy → energy_model),
-           (σ_ranking → ranker_v1)}; cover(χ*, T(request_001)) = 1.]
+    [Для request_001: χ* = {(σ_route → route_planner),
+     (σ_energy → energy_model), (σ_ranking → ranker)},
+     cover(χ*, T(request_001)) = 1. Для примера приложения Г:
+     χ(σ_1) = {s_1, s_2}, χ(σ_2) = {s_3}, значение 1.7065.]
     (* <- lang_ru;; *);;
 
 // ---------------------------------------------------------------------
