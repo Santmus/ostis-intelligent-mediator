@@ -1324,6 +1324,76 @@ DAG гарантирует `sim_T ≤ 1`. Результат — максиму�
 примера приложения Г) вычислены точно, без выдумывания свободных слагаемых.
 Страж расхождений дополнен проверкой наличия этих блоков (`ctest` — 152/152).
 
+### 5.23. `AgentAggregateResults` — кандидат итогового результата (было: строка `AgentAggregateResults` в §7.5)
+
+**Проблема была:** `rule_aggregate_results` (`rules_integration.scs`)
+фиксировало целевые конструкции (`concept_integrated_result`,
+`integrated_in`/`aggregates`/`derived_from`), но никто их не создавал:
+кандидат итогового результата появлялся только как побочный продукт
+разрешения конфликта (§5.2), то есть маршрут «без конфликта — без
+интеграции» заканчивался ничем.
+
+**Сделано:** вычислимая часть правила. Агент создаёт
+`concept_integrated_result` и для каждого члена группы частичных
+результатов связывает `integrated_in(r_i, ir)`, `aggregates(ir, r_i)`,
+`derived_from(ir, r_i)`; фиксирует контекст и провенансный след
+(`recorded_by_sc_agent = agent_result_integrator`, тот же носитель, что
+у §5.2/§5.7). Принадлежность стратегии S классу
+`concept_decision_aggregation_strategy` — входной гейт (буквальная
+часть «S ∈ …» правила). Стратегия принимается установленной
+вызывающей стороной — выбор «с учётом trust и контекста» формулой не
+задан (паттерн §5.9/§5.10/§5.17); конфликтность входов не проверяется
+(контур `rule_detect_conflict`/`rule_resolve_by_*`); пустая группа —
+ошибка аргументов.
+
+**Осталось:** выбор стратегии и семантика самих стратегий (для
+trust_weighted — §5.2) — за внешним контуром; эскалация при
+неприменимости любой стратегии — оркестратор (§7.1).
+
+Файлы: `src/agent/agent_aggregate_results.{hpp,cpp}`,
+`src/keynodes/integration_keynodes.hpp` (+5 ключевых узлов),
+`rules/rules_integration.scs` (`action_aggregate_results`),
+`concepts/sc_agent_realizations.scs` (`sc_agent_of_aggregate_results`),
+`tests/test_agent_aggregate_results.cpp` (4 теста). Карточка:
+`agents_vault/AgentAggregateResults.md`. Комиссия:
+`agents_vault/Integration Tail Commission 13.12.2026.md`.
+
+### 5.24. `AgentPublishResult` — допуск представления результата (было: строка `AgentPublishResult` в §7.5)
+
+**Проблема была:** предикат допустимости публикации вычислялся
+(`AgentValidateIntegration`, §5.7), но никто его не потреблял:
+итоговый результат не представлялся пользователю никогда, а гейт
+`AgentValidateRightToExplanation` (§5.12) читал `nrel_delivered_to`,
+который не создавался ни одним агентом.
+
+**Сделано:** операционализация `constraint_integrated_result`
+(`axioms/axioms_constraints.scs`) с фиксацией доставки. Агент читает
+записанный предикат — `nrel_verified = concept_verification_passed`
+(единственный писатель — валидатор §5.7; повторная проверка подписей
+означала бы дублирование) ∧ `explained_by` ∃ ∧
+¬`has_unresolved_conflict` — и при допуске фиксирует функциональное
+`delivered_to(ir, user)` через `SetFunctionalRelationTarget` (повторная
+публикация сменит цель, а не породит вторую дугу). Блокировка —
+штатный исход (индикатор 0.0, ничего не создаётся, нарушение
+целостности не порождается; отрицательный сценарий T7
+`tests_formal_correctness.scs`); возврат управления — оркестратору
+(§7.1). Добавлено новое правило `rule_publish_result`
+(операционализация constraint_integrated_result). Сквозной тест с
+`AgentValidateIntegration` — первая двухагентная композиция без
+оркестратора по образцу `test_integration_request_pipeline.cpp`.
+
+**Осталось:** эскалация/структурированный отказ при блокировке —
+оркестратор (§7.1); отдельная провенансная запись на акт доставки не
+создаётся (проверяемые входы сами несут следы) — осознанное решение
+комиссии, при появлении реифицированного акта доставки дополнить.
+
+Файлы: `src/agent/agent_publish_result.{hpp,cpp}`,
+`rules/rules_integration.scs` (`action_publish_result`,
+`rule_publish_result`), `concepts/sc_agent_realizations.scs`
+(`sc_agent_of_publish_result`), `tests/test_agent_publish_result.cpp`
+(8 тестов). Карточка: `agents_vault/AgentPublishResult.md`. Комиссия:
+`agents_vault/Integration Tail Commission 13.12.2026.md`.
+
 ## 6. Сильные стороны реализации
 
 Раздел не менялся — актуален для всех агентов независимо от статуса выше.
@@ -1496,10 +1566,10 @@ AgentProvenanceRecovery           → восстанавливает пропу�
 | `AgentReassignSubtask` | Использует бюджет `b_q`, меняет исполнителя, не меняя структуру плана. |
 | `AgentReplanRequest` | Использует `d_max`, создаёт новую версию плана. |
 | `AgentRegisterExecutionAudit` | Создаёт `ExecutionAct`, `AuditRecord`, `ProvenanceRecord` — частично закрыто `AgentRegisterPartialResult` (§5.1). |
-| `AgentAggregateResults` | Создаёт кандидат итогового результата из частичных результатов. |
+| `AgentAggregateResults` | Создаёт кандидат итогового результата из частичных результатов — **реализован 13.12.2026, перенесён в §5.23**. |
 | `AgentVerifyResult` | Проверяет ограничения, объяснение, провенанс и конфликты. |
 | `AgentResolveConflict` | Создаёт `ConflictResolutionAct`, выбирает стратегию и фиксирует основания — частично закрыто `AgentResolveByTrustWeighted` (§5.2, только стратегия доверия). |
-| `AgentPublishResult` | Допускает представление результата пользователю только из допустимого состояния. |
+| `AgentPublishResult` | Допускает представление результата пользователю только из допустимого состояния — **реализован 13.12.2026, перенесён в §5.24**. |
 | `AgentEscalateToHuman` | Передаёт спорный либо критичный случай человеку или эксперту. |
 
 `AgentBuildExplanation` из этого списка перенесён в §5.6 — реализована
@@ -1626,7 +1696,7 @@ integration/security) — не меняет архитектурный замы�
 - каждый факт исполнения фиксируется как `ExecutionAct`, `AuditRecord` и `ProvenanceRecord`;
 - переназначение и перепланирование используют разные ресурсы `b_q` и `d_max`;
 - конфликт не приводит к автоматической публикации результата;
-- публикация возможна только после верификации, объяснения и отсутствия неразрешённого конфликта — предикат вычисляется (`AgentValidateIntegration`, §5.7), но самой публикации (`AgentPublishResult`), которая обязана его проверить перед показом пользователю, ещё нет;
+- публикация возможна только после верификации, объяснения и отсутствия неразрешённого конфликта — предикат вычисляется (`AgentValidateIntegration`, §5.7) и потребляется публикацией (`AgentPublishResult`, §5.24), которая проверяет его перед фиксацией `delivered_to` — **выполнено**;
 - отказ содержит код, `varrho` и запись аудита;
 - значения доверия не выходят за `[0,1]` — **выполнено** (§4.1);
 - все тесты запускаются через CTest — **выполнено** (§4.2);

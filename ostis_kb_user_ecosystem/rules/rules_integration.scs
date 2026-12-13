@@ -13,7 +13,9 @@ section_rules_integration
     (* <- lang_en;; *);
 <- atomic_section;
 <- rrel_key_sc_element: action_resolve_by_trust_weighted;
-<- rrel_key_sc_element: action_validate_integration;;
+<- rrel_key_sc_element: action_validate_integration;
+<- rrel_key_sc_element: action_aggregate_results;
+<- rrel_key_sc_element: action_publish_result;;
 
 rule -> rule_detect_conflict: ...
 (*
@@ -128,6 +130,59 @@ rule -> rule_validate_integration: ...
             После успеха зафиксировать validated_by и verified=passed.
             Иначе зафиксировать verified=failed и вернуть управление
             rule_resolve_by_*.]
+           (* <- lang_ru;; *);;
+    *);;
+*);;
+
+// ---------------------------------------------------------------------
+// Класс действия для программной (C++) реализации rule_aggregate_results
+// -- sc-агент AgentAggregateResults
+// (ostis_ps_user_ecosystem/src/agent/agent_aggregate_results.*).
+// Выбор стратегии S формулой не задан -- принимается установленным
+// вызывающей стороной (паттерн §5.9/§5.10/§5.17 AGENTS_AUDIT.md);
+// агент материализует вычислимую часть правила: создание
+// concept_integrated_result и связей integrated_in/aggregates/
+// derived_from для каждого частичного результата, контекст и
+// провенансный след (nrel_recorded_by_sc_agent = agent_result_integrator).
+// Конфликтность входов не проверяется -- контур rule_detect_conflict /
+// rule_resolve_by_*.
+// ---------------------------------------------------------------------
+
+action_aggregate_results
+<- sc_node_class;
+=> nrel_main_idtf:
+    [действие: агрегировать частичные результаты] (* <- lang_ru;; *);
+    [action: aggregate partial results] (* <- lang_en;; *);;
+
+// ---------------------------------------------------------------------
+// Класс действия для sc-агента AgentPublishResult
+// (ostis_ps_user_ecosystem/src/agent/agent_publish_result.*) --
+// операционализация constraint_integrated_result
+// (axioms/axioms_constraints.scs) с фиксацией факта доставки
+// (nrel_delivered_to, relations/relations_execution.scs).
+// ---------------------------------------------------------------------
+
+action_publish_result
+<- sc_node_class;
+=> nrel_main_idtf:
+    [действие: опубликовать итоговый результат] (* <- lang_ru;; *);
+    [action: publish integrated result] (* <- lang_en;; *);;
+
+rule -> rule_publish_result: ...
+(*
+    <- concept_sc_rule;;
+    => nrel_main_idtf:
+        [Прав.(публикация итогового результата)] (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [If: ir ∈ IntegratedResult ∧ verified(ir) = passed ∧
+            (∃e. explained_by(ir, e)) ∧ ¬has_unresolved_conflict(ir)
+            (constraint_integrated_result), u ∈ User,
+            Then: зафиксировать delivered_to(ir, u).
+            Иначе публикацию не выполнять: результат не представляется
+            пользователю как согласованный без верификации, объяснения
+            либо при неразрешённом конфликте; возврат управления --
+            оркестратору (эскалация или структурированный отказ).]
            (* <- lang_ru;; *);;
     *);;
 *);;

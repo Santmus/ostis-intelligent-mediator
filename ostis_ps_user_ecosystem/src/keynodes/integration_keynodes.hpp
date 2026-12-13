@@ -52,4 +52,13 @@ public:
       "action_resolve_by_trust_weighted", ScType::NodeConstClass};
   static inline ScKeynode const action_validate_integration{
       "action_validate_integration", ScType::NodeConstClass};
+  static inline ScKeynode const action_aggregate_results{
+      "action_aggregate_results", ScType::NodeConstClass};
+  static inline ScKeynode const action_publish_result{
+      "action_publish_result", ScType::NodeConstClass};
+
+  static inline ScKeynode const nrel_delivered_to{"nrel_delivered_to", ScType::ConstNodeNonRole};
+  static inline ScKeynode const concept_user{"concept_user", ScType::NodeConstClass};
+  static inline ScKeynode const concept_decision_aggregation_strategy{
+      "concept_decision_aggregation_strategy", ScType::NodeConstClass};
 };

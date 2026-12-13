@@ -26,6 +26,8 @@
 
 section_concept_sc_agents
 <- rrel_key_sc_element: sc_agent_of_aggregate_trust;
+<- rrel_key_sc_element: sc_agent_of_aggregate_results;
+<- rrel_key_sc_element: sc_agent_of_publish_result;
 <- rrel_key_sc_element: sc_agent_of_build_explanation;
 <- rrel_key_sc_element: sc_agent_of_allocate_subtasks;
 <- rrel_key_sc_element: sc_agent_of_check_acyclicity;
@@ -1444,3 +1446,98 @@ sc_agent_of_validate_right_to_explanation
 	.._action _-> rrel_3:: .._parameter_3;;
 *];;
 
+sc_agent_of_aggregate_results
+=> nrel_main_idtf:
+	[Агрегация частичных результатов в интегрированный] (* <- lang_ru;; *);
+<- abstract_sc_agent;
+=> nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
+=> nrel_initiation_condition_and_result: (..sc_agent_of_aggregate_results_condition => ..sc_agent_of_aggregate_results_result);
+<= nrel_sc_agent_key_sc_elements:
+	{
+		action_initiated;
+		action;
+		action_aggregate_results
+	};
+
+=> nrel_inclusion:
+	.c_realization_of_agent_of_aggregate_results
+	(*
+		<- platform_dependent_abstract_sc_agent;;
+		<= nrel_sc_agent_program:
+		{
+			[path=src/agent/agent_aggregate_results.hpp; syntax=cpp];
+			[path=src/agent/agent_aggregate_results.cpp; syntax=cpp]
+		};;
+
+		-> sc_agent_of_aggregate_results_active_c (* <- active_sc_agent;; *);;
+	*);;
+
+..sc_agent_of_aggregate_results_condition
+= [*
+	action_aggregate_results _-> .._action;;
+	action_initiated _-> .._action;;
+	action _-> .._action;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+*];;
+
+..sc_agent_of_aggregate_results_result
+= [*
+	action_aggregate_results _-> .._action;;
+	action_finished _-> .._action;;
+	action _-> .._action;;
+	.._action _=> nrel_result:: .._answer;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+*];;
+
+sc_agent_of_publish_result
+=> nrel_main_idtf:
+	[Публикация итогового результата пользователю] (* <- lang_ru;; *);
+<- abstract_sc_agent;
+=> nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
+=> nrel_initiation_condition_and_result: (..sc_agent_of_publish_result_condition => ..sc_agent_of_publish_result_result);
+<= nrel_sc_agent_key_sc_elements:
+	{
+		action_initiated;
+		action;
+		action_publish_result
+	};
+
+=> nrel_inclusion:
+	.c_realization_of_agent_of_publish_result
+	(*
+		<- platform_dependent_abstract_sc_agent;;
+		<= nrel_sc_agent_program:
+		{
+			[path=src/agent/agent_publish_result.hpp; syntax=cpp];
+			[path=src/agent/agent_publish_result.cpp; syntax=cpp]
+		};;
+
+		-> sc_agent_of_publish_result_active_c (* <- active_sc_agent;; *);;
+	*);;
+
+..sc_agent_of_publish_result_condition
+= [*
+	action_publish_result _-> .._action;;
+	action_initiated _-> .._action;;
+	action _-> .._action;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+*];;
+
+..sc_agent_of_publish_result_result
+= [*
+	action_publish_result _-> .._action;;
+	action_finished _-> .._action;;
+	action _-> .._action;;
+	.._action _=> nrel_result:: .._answer;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+*];;
