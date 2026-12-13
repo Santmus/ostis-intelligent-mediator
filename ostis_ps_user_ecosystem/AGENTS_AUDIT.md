@@ -192,8 +192,8 @@ sc-ссылках KB выровнены обозначения `match` (`w_I`, `
 | Проверка | Результат |
 |---|---|
 | Сборка `cmake --build build` | Успешно |
-| `ctest --test-dir build --output-on-failure` | 116 из 116 тестов пройдены |
-| Сборка KB (`sc-builder --clear`) | Успешно, 34975 элементов, без ошибок |
+| `ctest --test-dir build --output-on-failure` | 151 из 151 теста пройдены (13.12.2026, включая `AgentComputeSimType` и страж расхождений) |
+| Сборка KB (`sc-builder --clear`) | Успешно, без ошибок |
 
 ## 3. Состав агентов — сводка
 
@@ -227,6 +227,7 @@ sc-ссылках KB выровнены обозначения `match` (`w_I`, `
 | `AgentLinkExplanationToProvenance` | Связывание акта построения объяснения с провенансом | Сделано (§5.19) |
 | `AgentRecordStateTransition` | Механический учёт перехода состояния запроса | Сделано частично (§5.20) |
 | `AgentAllocateSubtasks` | Допустимость назначения и выбор k(σ) исполнителей | Сделано частично (§5.21) |
+| `AgentComputeSimType` | Нормированная мера Ву—Палмера `sim_T` по таксономии | Сделано (§5.22) |
 
 Модуль `TrustModule` для всех агентов один — реорганизация не начата (§7.6).
 
@@ -1247,6 +1248,47 @@ concept_audit_record`, а по `prov_template_assignment` провенансом
 concepts/capabilities.scs, concepts/tasks.scs,
 concepts/sc_agent_realizations.scs, axioms/axioms_constraints.scs,
 relations/relations_execution.scs, tests/tests_capability_match.scs}`.
+
+### 5.22. `AgentComputeSimType` — нормированная мера Ву—Палмера `sim_T` (было: открытый пункт §5.21, ратифицировано 13.09.2026)
+
+**Проблема была:** `sim_T` — единственное слагаемое `match(σ,s|C)`,
+формализованное дословно (`eq:sim_type`, `depth(root)=1`), — отсутствовало
+в C++: агент распределения принимал готовое `match` от вызывающей стороны,
+а воспроизвести таксономическое сходство по графу KB было нельзя.
+
+**Спроектировано комиссией** 13.12.2026 (протокол
+`agents_vault/AgentComputeSimType Commission.md`). Автор ратифицировал
+локальный корень таксономии `concept_task_type` (`depth = 1`, В-1) и
+поручил отдельно подготовить предложение содержательной иерархии для 11
+плоских типов задач (В-2). Комиссия наложила вето на вычисление полной
+`match` и на использование иллюстративных чисел `tbl:example_match` как
+эталона Ву—Палмера.
+
+**Сделано:** `AgentComputeSimType` (`action_compute_sim_type`, арность 3:
+`taskOrSubtask`, `systemOrProfile`, `resultLevel`). Принимает как класс
+типа задачи, так и экземпляр подзадачи (типы ищутся среди её классов внутри
+`concept_task_type`), а также участника или профиль `Cap(s)` (`T_s` читается
+по `nrel_applies_to`). Обход `nrel_inclusion` выполняется явным BFS с
+защитой от циклов (`common/taxonomy_utils.hpp`), поскольку `sc-builder`
+транзитивное замыкание не строит. Глубина узла — кратчайший путь до корня
+(`dist(τ, root) − dist(τ, node) + 1`), общий предок выбирается по максимуму
+`min(depth_σ, depth_s)`, что на дереве совпадает с `lcs` Ву—Палмера и на
+DAG гарантирует `sim_T ≤ 1`. Результат — максимум по `T_s` в float-ссылке
+внутри `resultLevel`. Пустой `T_s`, отсутствие профиля или тип вне
+таксономии завершают действие `FinishWithError`. Полная `match` не
+вычисляется и `concept_match_assessment` не создаётся. Агент объявлен по
+паттерну OSTIS в `concepts/sc_agent_realizations.scs` (29-й агент).
+
+**Проверено:** `ctest` — 151/151 (11 новых тестов, включая тождественный
+тип, разные листья `0,5`, родителя–потомка `0,8`, ромб, цикл и ошибочные
+входы; `LoadRealKbTest` и `KbFormulaDriftGuard` зелёные), `sc-builder
+--clear` без ошибок, продакшен `repo/` не тронут.
+
+Файлы: `src/agent/agent_compute_sim_type.{hpp,cpp}`,
+`src/common/taxonomy_utils.hpp`, `src/keynodes/similarity_keynodes.hpp`,
+`src/module/trust_module.cpp`, `tests/test_agent_compute_sim_type.cpp`,
+`ostis_kb_user_ecosystem/concepts/{capabilities.scs,sc_agent_realizations.scs}`,
+`agents_vault/AgentComputeSimType.md`.
 
 ## 6. Сильные стороны реализации
 

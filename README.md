@@ -64,7 +64,7 @@ and an overview of unimplemented candidates
 
 ## Implemented agents
 
-Twenty-eight sc-agents of the `TrustModule` operationalize rules from the
+Twenty-nine sc-agents of the `TrustModule` operationalize rules from the
 `concepts/sc_agents.scs` catalog:
 
 | Group | Agents | Rules file | Status |

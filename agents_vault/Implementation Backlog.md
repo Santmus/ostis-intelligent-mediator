@@ -218,8 +218,9 @@ undefined, which the current edition of chapter 2 no longer supports):
 Wu–Palmer measure over the ontology taxonomy (`eq:sim_type`,
 `2·depth(lcs(τ_σ,τ_s)) / (depth(τ_σ)+depth(τ_s))`, max over `T_s`), and
 the text explicitly notes this "removes one free function". That measure
-is absent from the KB entirely (zero matches for Wu/Palmer/lcs) and is
-the ratified next backlog item, `AgentComputeSimType`. The remaining
+is now implemented in KB (`definition_task_type_similarity`) and C++
+([[AgentComputeSimType]], ratified 2026-12-13, local root `concept_task_type`,
+11 unit tests). The remaining
 four — `sim_I`, `sim_O`, `qos_score`, and the five `sim_k` inside
 `ctx_compat` (whose *structure* is fixed by `eq:context_compatibility`
 but whose components are not) — are still undefined.

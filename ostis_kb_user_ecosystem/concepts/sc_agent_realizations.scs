@@ -31,6 +31,7 @@ section_concept_sc_agents
 <- rrel_key_sc_element: sc_agent_of_check_acyclicity;
 <- rrel_key_sc_element: sc_agent_of_choose_modality;
 <- rrel_key_sc_element: sc_agent_of_compute_pi_metric;
+<- rrel_key_sc_element: sc_agent_of_compute_sim_type;
 <- rrel_key_sc_element: sc_agent_of_detect_anomalous_request_rate;
 <- rrel_key_sc_element: sc_agent_of_dispatch_ready_subtask;
 <- rrel_key_sc_element: sc_agent_of_evaluate_context_aware_layout;
@@ -581,6 +582,53 @@ sc_agent_of_allocate_subtasks
 	.._action _-> rrel_4:: .._parameter_4;;
 	.._action _-> rrel_5:: .._parameter_5;;
 	.._action _-> rrel_6:: .._parameter_6;;
+*];;
+
+sc_agent_of_compute_sim_type
+=> nrel_main_idtf:
+	[Вычисление таксономического сходства sim_T] (* <- lang_ru;; *);
+<- abstract_sc_agent;
+=> nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
+=> nrel_initiation_condition_and_result: (..sc_agent_of_compute_sim_type_condition => ..sc_agent_of_compute_sim_type_result);
+<= nrel_sc_agent_key_sc_elements:
+	{
+		action_initiated;
+		action;
+		action_compute_sim_type
+	};
+
+=> nrel_inclusion:
+	.c_realization_of_agent_of_compute_sim_type
+	(*
+		<- platform_dependent_abstract_sc_agent;;
+		<= nrel_sc_agent_program:
+		{
+			[path=src/agent/agent_compute_sim_type.hpp; syntax=cpp];
+			[path=src/agent/agent_compute_sim_type.cpp; syntax=cpp]
+		};;
+
+		-> sc_agent_of_compute_sim_type_active_c (* <- active_sc_agent;; *);;
+	*);;
+
+..sc_agent_of_compute_sim_type_condition
+= [*
+	action_compute_sim_type _-> .._action;;
+	action_initiated _-> .._action;;
+	action _-> .._action;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+*];;
+
+..sc_agent_of_compute_sim_type_result
+= [*
+	action_compute_sim_type _-> .._action;;
+	action_finished _-> .._action;;
+	action _-> .._action;;
+	.._action _=> nrel_result:: .._answer;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
 *];;
 
 sc_agent_of_handle_no_admissible_assignment
