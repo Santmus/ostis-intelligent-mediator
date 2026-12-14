@@ -29,6 +29,7 @@ section_concept_sc_agents
 <- rrel_key_sc_element: sc_agent_of_aggregate_results;
 <- rrel_key_sc_element: sc_agent_of_reassign_subtask;
 <- rrel_key_sc_element: sc_agent_of_escalate_to_human;
+<- rrel_key_sc_element: sc_agent_of_execution_monitor;
 <- rrel_key_sc_element: sc_agent_of_publish_result;
 <- rrel_key_sc_element: sc_agent_of_build_explanation;
 <- rrel_key_sc_element: sc_agent_of_allocate_subtasks;
@@ -1648,4 +1649,53 @@ sc_agent_of_escalate_to_human
 	.._action _-> rrel_3:: .._parameter_3;;
 	.._action _-> rrel_4:: .._parameter_4;;
 	.._action _-> rrel_5:: .._parameter_5;;
+*];;
+
+sc_agent_of_execution_monitor
+=> nrel_main_idtf:
+	[Контроль ресурсов запроса и тайм-аута с порождением события перехода] (* <- lang_ru;; *);
+<- abstract_sc_agent;
+=> nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
+=> nrel_initiation_condition_and_result: (..sc_agent_of_execution_monitor_condition => ..sc_agent_of_execution_monitor_result);
+<= nrel_sc_agent_key_sc_elements:
+	{
+		action_initiated;
+		action;
+		action_monitor_request_resources
+	};
+
+=> nrel_inclusion:
+	.c_realization_of_agent_of_execution_monitor
+	(*
+		<- platform_dependent_abstract_sc_agent;;
+		<= nrel_sc_agent_program:
+		{
+			[path=src/agent/agent_execution_monitor.hpp; syntax=cpp];
+			[path=src/agent/agent_execution_monitor.cpp; syntax=cpp]
+		};;
+
+		-> sc_agent_of_execution_monitor_active_c (* <- active_sc_agent;; *);;
+	*);;
+
+..sc_agent_of_execution_monitor_condition
+= [*
+	action_monitor_request_resources _-> .._action;;
+	action_initiated _-> .._action;;
+	action _-> .._action;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+*];;
+
+..sc_agent_of_execution_monitor_result
+= [*
+	action_monitor_request_resources _-> .._action;;
+	action_finished _-> .._action;;
+	action _-> .._action;;
+	.._action _=> nrel_result:: .._answer;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
 *];;

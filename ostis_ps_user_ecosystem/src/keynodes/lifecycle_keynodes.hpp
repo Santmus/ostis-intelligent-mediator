@@ -54,4 +54,16 @@ public:
 
   static inline ScKeynode const action_record_state_transition{
       "action_record_state_transition", ScType::NodeConstClass};
+
+  static inline ScKeynode const action_monitor_request_resources{
+      "action_monitor_request_resources", ScType::NodeConstClass};
+  static inline ScKeynode const concept_transition_event{
+      "concept_transition_event", ScType::NodeConstClass};
+  static inline ScKeynode const concept_event_budget_exhausted{
+      "concept_event_budget_exhausted", ScType::NodeConstClass};
+  static inline ScKeynode const concept_event_depth_exhausted{
+      "concept_event_depth_exhausted", ScType::NodeConstClass};
+  static inline ScKeynode const concept_event_timeout{
+      "concept_event_timeout", ScType::NodeConstClass};
+  static inline ScKeynode const nrel_subdividing{"nrel_subdividing", ScType::ConstNodeNonRole};
 };

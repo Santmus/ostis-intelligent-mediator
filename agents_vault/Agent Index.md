@@ -6,7 +6,7 @@ tags: [moc, trust-agents, provenance-agents]
 # Ontological descriptions of ostis_ps_user_ecosystem agents
 
 The `TrustModule` module ([[ostis_ps_user_ecosystem]]) contains
-thirty-three sc-agents: five implement the rules for updating the trust
+thirty-four sc-agents: five implement the rules for updating the trust
 vector π_tr, one — the computable part of provenance completeness
 metrics, one — detection of anomalous request frequency, one —
 resolution of result conflicts by weighted trust, three — the full life
@@ -39,7 +39,9 @@ one admits delivery to the user only under
 reserve reassignment on executor failure with all four admissibility
 conjuncts ([[AgentReassignSubtask]]), and one escalates a conflict to a
 user or domain expert without closing the conflict before the human
-answers ([[AgentEscalateToHuman]]).
+answers ([[AgentEscalateToHuman]]), and one evaluates timeout/budget/depth
+guards and emits the transition event for the recorder
+([[AgentExecutionMonitor]]).
 Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 `ostis_kb_user_ecosystem/rules/`.
 
@@ -76,6 +78,7 @@ Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 | [[AgentPublishResult]] | `action_publish_result` | functional `delivered_to(ir, user)` | operationalizes `constraint_integrated_result` on the recorded verification predicate |
 | [[AgentReassignSubtask]] | `action_reassign_subtask` | `concept_reassignment_event`, new `assigned_to` + allocation act, status `reassigned` | step 2.5 reserve selection over S_(σ,C)∖{s} with `b_rem > 0` gate (shared `allocation_predicates.hpp`) |
 | [[AgentEscalateToHuman]] | `action_escalate_to_human` | `concept_conflict_resolution_act` (`_by_escalation`), audit, provenance | escalation strategy; conflict status stays `unresolved` (publication stays blocked) |
+| [[AgentExecutionMonitor]] | `action_monitor_request_resources` | `concept_event_timeout` / `_budget_exhausted` / `_depth_exhausted` | guard evaluation (strict numeric or ISO-8601 UTC deadline check; WorkingState resources) |
 | [[AgentHandleNoAdmissibleAssignment]] | `action_handle_no_admissible_assignment` | indicator + integrity_violation | binary branch on subtask class |
 | [[AgentEvaluateContextAwareLayout]] | `action_evaluate_context_aware_layout` | indicator (decision) + strategy marker | two-flag OR gate over two new ontology flags |
 | [[AgentLinkExplanationToProvenance]] | `action_link_explanation_to_provenance` | `nrel_prov_was_derived_from`/`nrel_prov_used`/`nrel_prov_was_attributed_to` | role-to-relation wiring |

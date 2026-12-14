@@ -1469,6 +1469,42 @@ eq:integrated и §9). Сквозной тест с `AgentPublishResult`
 (6 тестов). Карточка: `agents_vault/AgentEscalateToHuman.md`.
 Комиссия: `agents_vault/Replan and Escalation Commission 14.12.2026.md`.
 
+### 5.27. `AgentExecutionMonitor` — контроль ресурсов и тайм-аута (было: строка `AgentExecutionMonitor` в §7.5)
+
+**Проблема была:** события `concept_event_budget_exhausted`,
+`concept_event_depth_exhausted` и `concept_event_timeout` существовали
+в онтологии и сценарии восстановления, но их никто не порождал:
+мониторинг оставался декларацией.
+
+**Сделано:** вычислимая часть LifecycleMonitoring (статья, Table
+tab:agents: events → control signals). Агент оценивает сторожа по
+аргументам действия: тайм-аут `now > deadline` имеет приоритет и
+порождает `concept_event_timeout` независимо от остатков (по
+`rule_refuse_on_timeout`); иначе в рабочем состоянии при исчерпании
+обоих ресурсов — `concept_event_depth_exhausted` (такт 5
+`scenario_lifecycle_recovery`), при `b_rem = 0` и `d_rem > 0` —
+`concept_event_budget_exhausted`. Метки времени принимаются только
+парой одного формата (число-эпоха или ISO-8601 UTC); числовой разбор
+строгий по всей строке — обычный `std::stof` без проверки позиции
+парсил ISO-дату как год, что вскрылось тестами. Событие возвращается
+вызывающей стороне и прикрепляется к result_level; связь
+`nrel_caused_by_event` агент не создаёт — её домен допускает только
+переход состояния, который строит `AgentRecordStateTransition`.
+Сквозной тест Monitor → RecordStateTransition проверяет расход `d_rem`.
+
+**Осталось:** периодический опрос и запуск переходов/отказа — за
+оркестратором (§7.1); структурированный отказ с кодом `Timeout` —
+пункт А8.
+
+Файлы: `src/agent/agent_execution_monitor.{hpp,cpp}`,
+`src/keynodes/lifecycle_keynodes.hpp`,
+`rules/rules_coalition_reconfiguration.scs`
+(`action_monitor_request_resources`, `rule_monitor_request_resources`),
+`concepts/sc_agent_realizations.scs` (`sc_agent_of_execution_monitor`),
+`tests/test_agent_execution_monitor.cpp` (8 тестов). Карточка:
+`agents_vault/AgentExecutionMonitor.md`. Комиссия:
+`agents_vault/Execution Monitor Commission 14.12.2026.md`.
+
 ## 6. Сильные стороны реализации
 
 Раздел не менялся — актуален для всех агентов независимо от статуса выше.
@@ -1637,7 +1673,7 @@ AgentProvenanceRecovery           → восстанавливает пропу�
 | `AgentBuildPlan` | Строит DAG подзадач и создаёт исходную версию плана. |
 | `AgentValidatePlan` | Проверяет ацикличность, полноту и допустимость плана. |
 | ~~`AgentAllocateSubtasks`~~ | Выбирает исполнителей по `match`, политикам доступа и доступности — **реализован 13.09.2026, перенесён в §5.21**; блокировка §7.3 снята, §7.4 остаётся архитектурной. |
-| `AgentExecutionMonitor` | Отслеживает завершение, тайм-аут, недоступность и нарушения. |
+| `AgentExecutionMonitor` | Отслеживает завершение, тайм-аут, недоступность и нарушения — **реализована оценка сторожей 14.12.2026, перенесён в §5.27** (порождает события timeout/budget_exhausted/depth_exhausted; переходы и отказ — оркестратор). |
 | `AgentReassignSubtask` | Использует бюджет `b_q`, меняет исполнителя, не меняя структуру плана — **вычислимая часть реализована 14.12.2026, перенесён в §5.25** (гейт `b_rem > 0`; списание `b_rem` — у `AgentRecordStateTransition`). |
 | `AgentReplanRequest` | Использует `d_max`, создаёт новую версию плана — **ЗАБЛОКИРОВАН 14.12.2026** (`Replan and Escalation Commission`): (1) перестроение структуры T(q) требует библиотеки шаблонов декомпозиции (§5.17), без неё версия pv' была бы пустой копией неизменной структуры с впустую расходуемым `d_rem`; (2) правило сброса `b_rem` после перепланирования в тексте не задано. См. Implementation Backlog, «Article Compliance Gaps» п. 3. |
 | `AgentRegisterExecutionAudit` | Создаёт `ExecutionAct`, `AuditRecord`, `ProvenanceRecord` — частично закрыто `AgentRegisterPartialResult` (§5.1). |
@@ -1713,8 +1749,9 @@ integration/security) — не меняет архитектурный замы�
 3. Неоднозначного запроса и перехода в `x_clar`.
 4. Тайм-аута исполнителя и переназначения с уменьшением `b_q` — ветвь
    переназначения с уменьшением `b_q` закрыта сквозным тестом
-   `AgentReassignSubtask` + `AgentRecordStateTransition` (§5.25);
-   триггер по тайм-ауту ждёт мониторинга/оркестратора.
+   `AgentReassignSubtask` + `AgentRecordStateTransition` (§5.25), событие
+   `concept_event_timeout` порождается `AgentExecutionMonitor` (§5.27);
+   переход в отказ по тайм-ауту с кодом `Timeout` ждёт оркестратора и А8.
 5. Исчерпания `b_q` и перехода к перепланированию.
 6. Исчерпания `d_max` и структурированного отказа `⟨c,varrho,a⟩`.
 7. Неразрешённого конфликта и запрета публикации результата.

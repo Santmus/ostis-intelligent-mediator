@@ -98,6 +98,21 @@ sc-builder чист, страж OK (2880 ссылок) + self-test 8/8, repo/ н
 Проверки: **178/178 ctest**, sc-builder чист, страж OK (2888 ссылок) +
 self-test 8/8, `repo/` не тронут.
 
+**Обновление 2026-12-14 (третья сессия дня).** Реализован
+**`AgentExecutionMonitor`** (34-й агент, комиссия `agents_vault/Execution
+Monitor Commission 14.12.2026.md`): оценка сторожей восстановления —
+тайм-аут `now > deadline` (приоритет по `rule_refuse_on_timeout`),
+исчерпание `b_rem`/`d_rem` в WorkingState → события `concept_event_timeout`
+/ `concept_event_depth_exhausted` / `concept_event_budget_exhausted` (без
+дублирования перехода и связи `nrel_caused_by_event`, домен которой —
+только переход состояния). Метки времени строго одного формата (эпоха
+или ISO-8601 UTC; строгий разбор числа по всей строке). Это последний
+новый агент из §7.5 с вычислимой частью без шаблонов декомпозиции:
+остались заблокированные `AgentBuildPlan`/`AgentReplanRequest` и
+NLP-задача `AgentInterpretRequest`. Дальше — проектирование оркестратора
+(§7.1). Проверки: **186/186 ctest**, sc-builder чист, страж OK (2893
+ссылки) + self-test 8/8, `repo/` не тронут.
+
 **Дата исходного среза:** 2026-09-14 (обновлено 2026-12-14)
 **Репозиторий:** `https://github.com/Santmus/ostis-intelligent-mediator`, ветка `main`
 **Локальный корень:** `/Users/evgeniy_kazacenko/Наука/OSTIS/ostis-intelligent-mediator/` — один git-репозиторий, внутри две основные части:

@@ -12,7 +12,8 @@ section_rules_coalition_reconfiguration
 <- atomic_section;
 <- rrel_key_sc_element: action_exclude_from_coalition;
 <- rrel_key_sc_element: action_reassign_on_resource_exhaustion;
-<- rrel_key_sc_element: action_reassign_subtask;;
+<- rrel_key_sc_element: action_reassign_subtask;
+<- rrel_key_sc_element: action_monitor_request_resources;;
 
 // ---------------------------------------------------------------------
 // Правила раздельного расхода ресурсов восстановления. Переназначение
@@ -204,3 +205,38 @@ action_reassign_subtask
 => nrel_main_idtf:
     [действие: переназначить подзадачу резервному исполнителю] (* <- lang_ru;; *);
     [action: reassign subtask to reserve executor] (* <- lang_en;; *);;
+
+// ---------------------------------------------------------------------
+// Класс действия для sc-агента AgentExecutionMonitor
+// (ostis_ps_user_ecosystem/src/agent/agent_execution_monitor.*) --
+// оценка сторожей восстановления по правилам выше и тактам 4–5
+// scenarios/scenario_lifecycle_recovery.scs. Порождает событие перехода
+// (concept_transition_event), которое потребляет AgentRecordStateTransition;
+// сам переход и структурированный отказ агент не выполняет.
+// ---------------------------------------------------------------------
+
+action_monitor_request_resources
+<- sc_node_class;
+=> nrel_main_idtf:
+    [действие: контролировать ресурсы запроса и тайм-аут] (* <- lang_ru;; *);
+    [action: monitor request resources and timeout] (* <- lang_en;; *);;
+
+rule -> rule_monitor_request_resources: ...
+(*
+    <- concept_sc_rule;;
+    => nrel_main_idtf:
+        [Прав.(контроль ресурсов запроса и тайм-аута)] (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [If: q ∈ WorkingState, дедлайн dl и текущее время now заданы
+            вызывающей стороной, Then: при now > dl породить
+            concept_event_timeout независимо от Φ (rule_refuse_on_timeout);
+            иначе при b_rem = 0 ∧ d_rem = 0 породить
+            concept_event_depth_exhausted (такт 5
+            scenario_lifecycle_recovery); иначе при b_rem = 0 ∧
+            d_rem > 0 породить concept_event_budget_exhausted
+            (rule_replan_on_budget_exhaustion); иначе событие не
+            порождается. Переходы и отказ выполняет оркестратор через
+            AgentRecordStateTransition.] (* <- lang_ru;; *);;
+    *);;
+*);;
