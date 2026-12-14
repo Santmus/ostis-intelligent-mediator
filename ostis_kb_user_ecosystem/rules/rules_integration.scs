@@ -15,7 +15,8 @@ section_rules_integration
 <- rrel_key_sc_element: action_resolve_by_trust_weighted;
 <- rrel_key_sc_element: action_validate_integration;
 <- rrel_key_sc_element: action_aggregate_results;
-<- rrel_key_sc_element: action_publish_result;;
+<- rrel_key_sc_element: action_publish_result;
+<- rrel_key_sc_element: action_escalate_to_human;;
 
 rule -> rule_detect_conflict: ...
 (*
@@ -183,6 +184,47 @@ rule -> rule_publish_result: ...
             пользователю как согласованный без верификации, объяснения
             либо при неразрешённом конфликте; возврат управления --
             оркестратору (эскалация или структурированный отказ).]
+           (* <- lang_ru;; *);;
+    *);;
+*);;
+
+// ---------------------------------------------------------------------
+// Класс действия для sc-агента AgentEscalateToHuman
+// (ostis_ps_user_ecosystem/src/agent/agent_escalate_to_human.*) --
+// стратегия эскалации из definition_conflict_resolution_act,
+// definition_route_escalation (concepts/tasks.scs) и
+// affirmation_conflict_type_resolution (concepts/interactions.scs).
+// Эскалация НЕ переводит конфликт в resolved до ответа человека:
+// статус остаётся/устанавливается unresolved, публикация результата
+// остаётся заблокированной (статья, eq:integrated).
+// ---------------------------------------------------------------------
+
+action_escalate_to_human
+<- sc_node_class;
+=> nrel_main_idtf:
+    [действие: эскалировать конфликт человеку] (* <- lang_ru;; *);
+    [action: escalate conflict to human] (* <- lang_en;; *);;
+
+rule -> rule_escalate_to_human: ...
+(*
+    <- concept_sc_rule;;
+    => nrel_main_idtf:
+        [Прав.(эскалация конфликта человеку)] (* <- lang_ru;; *);;
+    <= nrel_sc_text_translation: ...
+    (*
+        -> [If: concept_result_conflict(c) ∧ u ∈ User
+            (пользователь или concept_domain_expert), применимо
+            для фактического конфликта или недостаточности
+            автоматического решения (affirmation_conflict_type_resolution,
+            definition_route_escalation),
+            Then: создать concept_conflict_resolution_act
+            с concept_resolution_by_escalation, связью
+            resolved_by(c, act), ролями rrel_responder(u),
+            rrel_payload(объяснение) и rrel_timestamp; создать запись
+            аудита и провенансную запись. Конфликт НЕ считается
+            разрешённым до ответа человека: conflict_status =
+            unresolved. Переход в x_clar и структурированный отказ
+            Unresolved_Conflict при неразрешимости -- оркестратор.]
            (* <- lang_ru;; *);;
     *);;
 *);;

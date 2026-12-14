@@ -61,4 +61,21 @@ public:
   static inline ScKeynode const concept_user{"concept_user", ScType::NodeConstClass};
   static inline ScKeynode const concept_decision_aggregation_strategy{
       "concept_decision_aggregation_strategy", ScType::NodeConstClass};
+
+  static inline ScKeynode const action_escalate_to_human{
+      "action_escalate_to_human", ScType::NodeConstClass};
+  static inline ScKeynode const concept_result_conflict{"concept_result_conflict", ScType::NodeConstClass};
+  static inline ScKeynode const concept_resolution_by_escalation{
+      "concept_resolution_by_escalation", ScType::NodeConstClass};
+  static inline ScKeynode const concept_conflict_status_unresolved{
+      "concept_conflict_status_unresolved", ScType::NodeConstClass};
+  static inline ScKeynode const concept_conflict_status_detected{
+      "concept_conflict_status_detected", ScType::NodeConstClass};
+  static inline ScKeynode const concept_domain_expert{"concept_domain_expert", ScType::NodeConstClass};
+  static inline ScKeynode const concept_audit_record{"concept_audit_record", ScType::NodeConstClass};
+  static inline ScKeynode const rrel_responder{"rrel_responder", ScType::ConstNodeRole};
+  static inline ScKeynode const rrel_payload{"rrel_payload", ScType::ConstNodeRole};
+  static inline ScKeynode const rrel_timestamp{"rrel_timestamp", ScType::ConstNodeRole};
+  static inline ScKeynode const nrel_recorded_in{"nrel_recorded_in", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_inclusion{"nrel_inclusion", ScType::ConstNodeNonRole};
 };

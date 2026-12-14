@@ -1434,6 +1434,41 @@ FailureEvent и маршрут при исчерпании `b_rem`/`d_max` — �
 `agents_vault/AgentReassignSubtask.md`. Комиссия:
 `agents_vault/Reassign Subtask Commission 14.12.2026.md`.
 
+### 5.26. `AgentEscalateToHuman` — эскалация конфликта человеку (было: строка `AgentEscalateToHuman` в §7.5)
+
+**Проблема была:** ни для фактического конфликта (статья: «Factual
+conflicts require escalation to the user or a controlled failure»), ни
+для маршрута эскалации (`definition_route_escalation`) никто не создавал
+акта разрешения: эскалация оставалась только текстом аксиом.
+
+**Сделано:** вычислимая часть стратегии эскалации из
+`definition_conflict_resolution_act` и `rule_escalate_to_human`. Агент
+создаёт `concept_conflict_resolution_act` с классификацией
+`concept_resolution_by_escalation`, связывает конфликт через
+`resolved_by`, фиксирует адресата (`rrel_responder`: пользователь или
+`concept_domain_expert` через `nrel_inclusion`), обязательное
+основание (`rrel_payload` — объяснение причины эскалации) и метку
+времени, а также `concept_audit_record` и провенансную запись акта
+(домен `nrel_has_provenance` прямо включает
+`concept_conflict_resolution_act`). **Ключевое решение комиссии:**
+агент НЕ переводит конфликт в `resolved`, а устанавливает
+`concept_conflict_status_unresolved` — иначе после передачи человеку
+публикация результата открывалась бы до ответа человека (нарушение
+eq:integrated и §9). Сквозной тест с `AgentPublishResult`
+подтверждает блокировку доставки после эскалации.
+
+**Осталось:** переход в `x_clar`, ожидание ответа человека и переход
+в `x_refuse` с кодом `Unresolved_Conflict` при неразрешимости —
+оркестратор (§7.1).
+
+Файлы: `src/agent/agent_escalate_to_human.{hpp,cpp}`,
+`src/keynodes/integration_keynodes.hpp`,
+`rules/rules_integration.scs` (`action_escalate_to_human`,
+`rule_escalate_to_human`), `concepts/sc_agent_realizations.scs`
+(`sc_agent_of_escalate_to_human`), `tests/test_agent_escalate_to_human.cpp`
+(6 тестов). Карточка: `agents_vault/AgentEscalateToHuman.md`.
+Комиссия: `agents_vault/Replan and Escalation Commission 14.12.2026.md`.
+
 ## 6. Сильные стороны реализации
 
 Раздел не менялся — актуален для всех агентов независимо от статуса выше.
@@ -1604,13 +1639,13 @@ AgentProvenanceRecovery           → восстанавливает пропу�
 | ~~`AgentAllocateSubtasks`~~ | Выбирает исполнителей по `match`, политикам доступа и доступности — **реализован 13.09.2026, перенесён в §5.21**; блокировка §7.3 снята, §7.4 остаётся архитектурной. |
 | `AgentExecutionMonitor` | Отслеживает завершение, тайм-аут, недоступность и нарушения. |
 | `AgentReassignSubtask` | Использует бюджет `b_q`, меняет исполнителя, не меняя структуру плана — **вычислимая часть реализована 14.12.2026, перенесён в §5.25** (гейт `b_rem > 0`; списание `b_rem` — у `AgentRecordStateTransition`). |
-| `AgentReplanRequest` | Использует `d_max`, создаёт новую версию плана. |
+| `AgentReplanRequest` | Использует `d_max`, создаёт новую версию плана — **ЗАБЛОКИРОВАН 14.12.2026** (`Replan and Escalation Commission`): (1) перестроение структуры T(q) требует библиотеки шаблонов декомпозиции (§5.17), без неё версия pv' была бы пустой копией неизменной структуры с впустую расходуемым `d_rem`; (2) правило сброса `b_rem` после перепланирования в тексте не задано. См. Implementation Backlog, «Article Compliance Gaps» п. 3. |
 | `AgentRegisterExecutionAudit` | Создаёт `ExecutionAct`, `AuditRecord`, `ProvenanceRecord` — частично закрыто `AgentRegisterPartialResult` (§5.1). |
 | `AgentAggregateResults` | Создаёт кандидат итогового результата из частичных результатов — **реализован 13.12.2026, перенесён в §5.23**. |
 | `AgentVerifyResult` | Проверяет ограничения, объяснение, провенанс и конфликты. |
 | `AgentResolveConflict` | Создаёт `ConflictResolutionAct`, выбирает стратегию и фиксирует основания — частично закрыто `AgentResolveByTrustWeighted` (§5.2, только стратегия доверия). |
 | `AgentPublishResult` | Допускает представление результата пользователю только из допустимого состояния — **реализован 13.12.2026, перенесён в §5.24**. |
-| `AgentEscalateToHuman` | Передаёт спорный либо критичный случай человеку или эксперту. |
+| `AgentEscalateToHuman` | Передаёт спорный либо критичный случай человеку или эксперту — **реализован 14.12.2026, перенесён в §5.26** (конфликт остаётся `unresolved` до ответа человека). |
 
 `AgentBuildExplanation` из этого списка перенесён в §5.6 — реализована
 структурная реификация, семантическое наполнение (агрегация/различия/
