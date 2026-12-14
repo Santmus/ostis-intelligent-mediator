@@ -34,3 +34,237 @@ action_record_state_transition
 => nrel_main_idtf:
     [действие: зафиксировать переход состояния] (* <- lang_ru;; *);
     [action: record state transition] (* <- lang_en;; *);;
+
+// ---------------------------------------------------------------------
+// Декларативные правила переходов жизненного цикла (комиссия 15.12.2026,
+// Lifecycle Orchestrator Commission, шаг 1).
+// Правило связывает исходное состояние (rrel_from_state), сторож
+// (nrel_transition_guard), событие (rrel_transition_event), целевое
+// состояние (rrel_to_state) и расходуемый ресурс (nrel_consumes_resource,
+// если переход ресурсный; служебные переходы уменьшают N_ph, а при строгом
+// убывании Φ сбрасывают N_ph к начальному лимиту цикла). Все переходы
+// исполняются только через AgentRecordStateTransition.
+// ---------------------------------------------------------------------
+
+concept_lifecycle_guard
+<- sc_node_class;
+=> nrel_main_idtf:
+    [сторож перехода жизненного цикла] (* <- lang_ru;; *);
+    [lifecycle transition guard] (* <- lang_en;; *);;
+
+concept_lifecycle_guard <= nrel_subdividing: ...
+(*
+    -> guard_request_admissible;
+       guard_request_invalid;
+       guard_request_ambiguous;
+       guard_intent_resolved;
+       guard_plan_ready_acyclic;
+       guard_plan_cycle;
+       guard_allocation_complete;
+       guard_no_admissible_executor_composite;
+       guard_no_admissible_executor_atomic;
+       guard_subtasks_completed;
+       guard_executor_failed_budget_remains;
+       guard_waiting_external;
+       guard_timeout;
+       guard_budget_exhausted_depth_remains;
+       guard_both_resources_exhausted;
+       guard_plan_version_supplied;
+       guard_replan_unavailable;
+       guard_preference_conflict;
+       guard_factual_conflict;
+       guard_verification_passed;
+       guard_verification_failed;;
+*);;
+
+guard_request_admissible <- concept_lifecycle_guard;;
+guard_request_invalid <- concept_lifecycle_guard;;
+guard_request_ambiguous <- concept_lifecycle_guard;;
+guard_intent_resolved <- concept_lifecycle_guard;;
+guard_plan_ready_acyclic <- concept_lifecycle_guard;;
+guard_plan_cycle <- concept_lifecycle_guard;;
+guard_allocation_complete <- concept_lifecycle_guard;;
+guard_no_admissible_executor_composite <- concept_lifecycle_guard;;
+guard_no_admissible_executor_atomic <- concept_lifecycle_guard;;
+guard_subtasks_completed <- concept_lifecycle_guard;;
+guard_executor_failed_budget_remains <- concept_lifecycle_guard;;
+guard_waiting_external <- concept_lifecycle_guard;;
+guard_timeout <- concept_lifecycle_guard;;
+guard_budget_exhausted_depth_remains <- concept_lifecycle_guard;;
+guard_both_resources_exhausted <- concept_lifecycle_guard;;
+guard_plan_version_supplied <- concept_lifecycle_guard;;
+guard_replan_unavailable <- concept_lifecycle_guard;;
+guard_preference_conflict <- concept_lifecycle_guard;;
+guard_factual_conflict <- concept_lifecycle_guard;;
+guard_verification_passed <- concept_lifecycle_guard;;
+guard_verification_failed <- concept_lifecycle_guard;;
+
+nrel_transition_guard
+<- sc_node_non_role_relation;
+=> nrel_main_idtf:
+    [сторож_перехода*] (* <- lang_ru;; *);
+    [transition_guard*] (* <- lang_en;; *);
+<- binary_relation;
+<- oriented_relation;
+=> nrel_first_domain: concept_sc_rule;
+=> nrel_second_domain: concept_lifecycle_guard;;
+
+nrel_consumes_resource
+<- sc_node_non_role_relation;
+=> nrel_main_idtf:
+    [расходует_ресурс*] (* <- lang_ru;; *);
+    [consumes_resource*] (* <- lang_en;; *);
+<- binary_relation;
+<- oriented_relation;
+=> nrel_first_domain: concept_sc_rule;
+=> nrel_second_domain: concept_entity_group_control;;
+
+// Приём и интерпретация (x_0, x_int).
+rule_lifecycle_accept_valid <- concept_sc_rule;
+-> rrel_from_state: concept_state_accepted;
+-> rrel_to_state: concept_state_interpretation;
+-> rrel_transition_event: concept_event_request_received;
+=> nrel_transition_guard: guard_request_admissible;;
+
+rule_lifecycle_accept_ambiguous <- concept_sc_rule;
+-> rrel_from_state: concept_state_accepted;
+-> rrel_to_state: concept_state_clarification;
+-> rrel_transition_event: concept_event_clarification_needed;
+=> nrel_transition_guard: guard_request_ambiguous;;
+
+rule_lifecycle_accept_invalid <- concept_sc_rule;
+-> rrel_from_state: concept_state_accepted;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_verification_failed;
+=> nrel_transition_guard: guard_request_invalid;;
+
+rule_lifecycle_interpret_resolved <- concept_sc_rule;
+-> rrel_from_state: concept_state_interpretation;
+-> rrel_to_state: concept_state_planning;
+-> rrel_transition_event: concept_event_intent_resolved;
+=> nrel_transition_guard: guard_intent_resolved;;
+
+rule_lifecycle_interpret_ambiguous <- concept_sc_rule;
+-> rrel_from_state: concept_state_interpretation;
+-> rrel_to_state: concept_state_clarification;
+-> rrel_transition_event: concept_event_clarification_needed;
+=> nrel_transition_guard: guard_request_ambiguous;;
+
+// Декомпозиция (x_plan).
+rule_lifecycle_plan_ready <- concept_sc_rule;
+-> rrel_from_state: concept_state_planning;
+-> rrel_to_state: concept_state_assignment;
+-> rrel_transition_event: concept_event_plan_built;
+=> nrel_transition_guard: guard_plan_ready_acyclic;;
+
+rule_lifecycle_plan_cycle <- concept_sc_rule;
+-> rrel_from_state: concept_state_planning;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_verification_failed;
+=> nrel_transition_guard: guard_plan_cycle;;
+
+// Распределение и выдача (x_assign).
+rule_lifecycle_assign_allocated <- concept_sc_rule;
+-> rrel_from_state: concept_state_assignment;
+-> rrel_to_state: concept_state_execution;
+-> rrel_transition_event: concept_event_assignment_completed;
+=> nrel_transition_guard: guard_allocation_complete;;
+
+rule_lifecycle_assign_composite_empty <- concept_sc_rule;
+-> rrel_from_state: concept_state_assignment;
+-> rrel_to_state: concept_state_replanning;
+-> rrel_transition_event: concept_event_replan;
+=> nrel_transition_guard: guard_no_admissible_executor_composite;
+=> nrel_consumes_resource: concept_replanning_depth;;
+
+rule_lifecycle_assign_atomic_empty <- concept_sc_rule;
+-> rrel_from_state: concept_state_assignment;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_verification_failed;
+=> nrel_transition_guard: guard_no_admissible_executor_atomic;;
+
+// Кооперативное исполнение и восстановление (x_exec).
+// Приоритет: тайм-аут > завершение > отказ с b_rem > 0 > исчерпание b_q > отказ.
+rule_lifecycle_exec_timeout <- concept_sc_rule;
+-> rrel_from_state: concept_state_execution;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_timeout;
+=> nrel_transition_guard: guard_timeout;;
+
+rule_lifecycle_exec_completed <- concept_sc_rule;
+-> rrel_from_state: concept_state_execution;
+-> rrel_to_state: concept_state_aggregation;
+-> rrel_transition_event: concept_event_subtask_completed;
+=> nrel_transition_guard: guard_subtasks_completed;;
+
+rule_lifecycle_exec_reassign <- concept_sc_rule;
+-> rrel_from_state: concept_state_execution;
+-> rrel_to_state: concept_state_assignment;
+-> rrel_transition_event: concept_event_reassign;
+=> nrel_transition_guard: guard_executor_failed_budget_remains;
+=> nrel_consumes_resource: concept_reassignment_budget;;
+
+rule_lifecycle_exec_budget_exhausted <- concept_sc_rule;
+-> rrel_from_state: concept_state_execution;
+-> rrel_to_state: concept_state_replanning;
+-> rrel_transition_event: concept_event_budget_exhausted;
+=> nrel_transition_guard: guard_budget_exhausted_depth_remains;
+=> nrel_consumes_resource: concept_replanning_depth;;
+
+rule_lifecycle_exec_both_exhausted <- concept_sc_rule;
+-> rrel_from_state: concept_state_execution;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_depth_exhausted;
+=> nrel_transition_guard: guard_both_resources_exhausted;;
+
+// Перепланирование (x_replan).
+rule_lifecycle_replan_new_version <- concept_sc_rule;
+-> rrel_from_state: concept_state_replanning;
+-> rrel_to_state: concept_state_planning;
+-> rrel_transition_event: concept_event_plan_built;
+=> nrel_transition_guard: guard_plan_version_supplied;;
+
+rule_lifecycle_replan_unavailable <- concept_sc_rule;
+-> rrel_from_state: concept_state_replanning;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_verification_failed;
+=> nrel_transition_guard: guard_replan_unavailable;;
+
+// Интеграция и разрешение конфликтов (x_aggregate).
+rule_lifecycle_aggregate_ready <- concept_sc_rule;
+-> rrel_from_state: concept_state_aggregation;
+-> rrel_to_state: concept_state_verification;
+-> rrel_transition_event: concept_event_aggregation_completed;
+=> nrel_transition_guard: guard_verification_passed;;
+
+rule_lifecycle_aggregate_preference_conflict <- concept_sc_rule;
+-> rrel_from_state: concept_state_aggregation;
+-> rrel_to_state: concept_state_verification;
+-> rrel_transition_event: concept_event_aggregation_completed;
+=> nrel_transition_guard: guard_preference_conflict;;
+
+rule_lifecycle_aggregate_factual_conflict <- concept_sc_rule;
+-> rrel_from_state: concept_state_aggregation;
+-> rrel_to_state: concept_state_clarification;
+-> rrel_transition_event: concept_event_clarification_needed;
+=> nrel_transition_guard: guard_factual_conflict;;
+
+// Верификация, объяснение и публикация (x_verify).
+rule_lifecycle_verify_passed <- concept_sc_rule;
+-> rrel_from_state: concept_state_verification;
+-> rrel_to_state: concept_state_presentation;
+-> rrel_transition_event: concept_event_verification_passed;
+=> nrel_transition_guard: guard_verification_passed;;
+
+rule_lifecycle_verify_failed_replan <- concept_sc_rule;
+-> rrel_from_state: concept_state_verification;
+-> rrel_to_state: concept_state_replanning;
+-> rrel_transition_event: concept_event_replan;
+=> nrel_transition_guard: guard_verification_failed;
+=> nrel_consumes_resource: concept_replanning_depth;;
+
+rule_lifecycle_verify_failed_refuse <- concept_sc_rule;
+-> rrel_from_state: concept_state_verification;
+-> rrel_to_state: concept_state_refusal;
+-> rrel_transition_event: concept_event_verification_failed;
+=> nrel_transition_guard: guard_verification_failed;;

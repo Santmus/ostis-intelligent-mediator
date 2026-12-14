@@ -18,15 +18,17 @@ public:
 };
 }  // namespace detail
 
-// Проверяет принадлежность элемента классу rootClassAddr напрямую или
-// через подклассы по nrel_inclusion / nrel_subdividing. В sc-памяти
-// `X <= nrel_inclusion: Y;;` и `Y <= nrel_subdividing: (... -> X ...);;`
-// хранятся исходящей дугой Y -> X, поэтому обход идёт вниз от корневого
-// класса по исходящим ConstCommonArc, классифицированным этими отношениями.
-inline bool IsClassMember(ScAgentContext & context, ScAddr const & nodeAddr, ScAddr const & rootClassAddr)
+// Собирает подклассы rootClassAddr (включая его самого) по nrel_inclusion
+// и nrel_subdividing. В sc-памяти обе записи хранят исходящую дугу Y -> X:
+//   X <= nrel_inclusion: Y;;                  => Y -> X (nrel_inclusion)
+//   Y <= nrel_subdividing: (... -> X ...);;   => tuple -> Y (nrel_subdividing),
+//                                                tuple -> X (ConstPermPosArc)
+// Поэтому обход учитывает и прямые дуги, и кортежи разбиений.
+inline std::vector<ScAddr> CollectSubclasses(ScAgentContext & context, ScAddr const & rootClassAddr)
 {
-  if (!context.IsElement(nodeAddr) || !context.IsElement(rootClassAddr))
-    return false;
+  std::vector<ScAddr> result;
+  if (!context.IsElement(rootClassAddr))
+    return result;
 
   std::unordered_set<ScAddr, ScAddrHashFunc> visited;
   std::vector<ScAddr> frontier{rootClassAddr};
@@ -36,19 +38,46 @@ inline bool IsClassMember(ScAgentContext & context, ScAddr const & nodeAddr, ScA
   {
     ScAddr const currentAddr = frontier.back();
     frontier.pop_back();
-    if (currentAddr == nodeAddr || context.CheckConnector(currentAddr, nodeAddr, ScType::ConstPermPosArc))
-      return true;
+    result.push_back(currentAddr);
+
+    auto pushSubclass = [&](ScAddr const & candidate)
+    {
+      if (context.IsElement(candidate) && visited.insert(candidate).second)
+        frontier.push_back(candidate);
+    };
 
     for (ScKeynode const & relAddr : {detail::HierarchyKeynodes::nrel_inclusion, detail::HierarchyKeynodes::nrel_subdividing})
     {
-      ScIterator5Ptr const it5 = context.CreateIterator5(
+      ScIterator5Ptr const directIt = context.CreateIterator5(
           currentAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, relAddr);
-      while (it5->Next())
+      while (directIt->Next())
+        pushSubclass(directIt->Get(2));
+
+      ScIterator5Ptr const tupleIt = context.CreateIterator5(
+          ScType::Unknown, ScType::ConstCommonArc, currentAddr, ScType::ConstPermPosArc, relAddr);
+      while (tupleIt->Next())
       {
-        if (visited.insert(it5->Get(2)).second)
-          frontier.push_back(it5->Get(2));
+        ScIterator3Ptr const memberIt =
+            context.CreateIterator3(tupleIt->Get(0), ScType::ConstPermPosArc, ScType::NodeConstClass);
+        while (memberIt->Next())
+          pushSubclass(memberIt->Get(2));
       }
     }
+  }
+  return result;
+}
+
+// Проверяет принадлежность элемента классу rootClassAddr напрямую или
+// через подклассы по nrel_inclusion / nrel_subdividing.
+inline bool IsClassMember(ScAgentContext & context, ScAddr const & nodeAddr, ScAddr const & rootClassAddr)
+{
+  if (!context.IsElement(nodeAddr))
+    return false;
+
+  for (ScAddr const & classAddr : CollectSubclasses(context, rootClassAddr))
+  {
+    if (classAddr == nodeAddr || context.CheckConnector(classAddr, nodeAddr, ScType::ConstPermPosArc))
+      return true;
   }
   return false;
 }

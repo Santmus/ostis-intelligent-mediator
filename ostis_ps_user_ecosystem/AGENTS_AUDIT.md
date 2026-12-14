@@ -1654,8 +1654,17 @@ x_assign ──перепланирование, d_max──> x_plan
 `concept_cause_temporarily_unavailable`, канонический маршрут тактов 3–4
 в `scenario_lifecycle_recovery.scs`, сброс `N_ph` при строгом убывании Φ
 (включая убывание `n_pend`) и онтологический мост «процесс → агент →
-действие». До написания C++-кода координатора необходимо реализовать этот
-мост и обновлённый учёт `n_pend`/`N_ph` (см. план в §6 протокола).
+действие». **Шаг 1 выполнен 15.12.2026:** онтологический мост «состояние → процесс
+(`nrel_activates_process`) → семейство `agent_*` (`nrel_implements_process`)
+→ реализация `sc_agent_of_*` (`nrel_agent_realization`) → действие
+`action_*` (`nrel_sc_agent_action_class`) и 21 декларативное правило
+переходов со сторожами `concept_lifecycle_guard` добавлены в KB
+(`concepts/sc_agents.scs`, `concepts/sc_agent_realizations.scs`,
+`rules/rules_mediation_orchestration.scs`). Заодно исправлен обход
+кортежей разбиений `nrel_subdividing` в `trust_utils::CollectSubclasses`
+и добавлен тест `LoadRealKbTest.LifecycleBridgeConnectsStatesToActionsAndValidRules`
+(197/197 ctest). Далее — шаг 2: обновлённый учёт `n_pend`/`N_ph` в
+`AgentRecordStateTransition` (см. план в §6 протокола).
 
 ### 7.2. Провенансный агент не разделён на подсистему (было: часть п.6.7)
 

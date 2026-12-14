@@ -148,12 +148,37 @@ Statement 1), гл. 2 (`part2.tex`), KB (`ostis_kb_user_ecosystem`),
   `nrel_transitions_to`, а правила/сторожа — из KB. C++-ядро координатора
   отвечает только за безопасное исполнение шага и инварианты завершаемости.
 
-## 6. План реализации (следующий инкремент)
+## 6. План реализации
 
-1. **KB-мост:** связать `sc_agent_of_*` реализации с соответствующими
-   `concept_process_*` через `nrel_implements_process` (с учётом домена
-   `concept_sc_agent` в `concepts/sc_agents.scs:220-227`) и описать
-   сторожа/политики переходов в KB.
+1. **KB-мост — ВЫПОЛНЕН 15.12.2026:**
+   - В `concepts/sc_agents.scs` добавлены семейство `agent_lifecycle_monitor`
+     (реализует `concept_process_lifecycle_monitoring`, по Table `tab:agents`
+     статьи) и отношение `nrel_agent_realization` (`concept_sc_agent` →
+     `abstract_sc_agent`), связывающее концептуальные семейства с
+     платформенными спецификациями без смешения мета- и доменного уровней.
+   - В `concepts/sc_agent_realizations.scs` все 34 реализации связаны с
+     профильными семействами `agent_*` через `nrel_agent_realization` и
+     получили прямую платформенную связь `=> nrel_sc_agent_action_class:
+     action_*` — именно её читает `ScAgentBuilder::ResolveActionClass`
+     (`sc_agent_builder.tpp:446-457`), а не множество
+     `nrel_sc_agent_key_sc_elements`.
+   - В `rules/rules_mediation_orchestration.scs` введены типизированные
+     сторожа `concept_lifecycle_guard` (21 значение), отношения
+     `nrel_transition_guard` и `nrel_consumes_resource` и 21 декларативное
+     правило `rule_lifecycle_*` (исходное состояние, сторож, событие,
+     целевое состояние, расходуемый ресурс).
+   - **Найден и исправлен латентный дефект `IsClassMember`:** запись
+     `A <= nrel_subdividing: (... -> X ...);;` в SCs хранится кортежем
+     разбиения (`tuple → A` через `nrel_subdividing`, `tuple → X`
+     членством), а не прямой дугой `A → X`. Общий обход вынесен в
+     `trust_utils::CollectSubclasses` (`src/common/relation_io.hpp`) с
+     поддержкой кортежей разбиений; на нём построен `IsClassMember`.
+   - Добавлен сквозной тест `LoadRealKbTest.
+     LifecycleBridgeConnectsStatesToActionsAndValidRules` на реальной KB:
+     проверяет мост для всех рабочих состояний (кроме явного NLP-шва
+     `x_int`) и соответствие всех 21 правила графу `nrel_transitions_to`.
+   - Проверки: **197/197 ctest**, `sc-builder --clear` чист, страж OK
+     (2911 sc-ссылок), self-test 8/8, `repo/` не изменён.
 2. **`AgentRecordStateTransition`:** вычислять `n_pend` по активной
    декомпозиции запроса и сбрасывать `N_ph` при строгом убывании Φ
    (расход `b_rem`, расход `d_rem` или уменьшение `n_pend`), сохраняя

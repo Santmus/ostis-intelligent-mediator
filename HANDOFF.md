@@ -145,6 +145,20 @@ ctest**, sc-builder чист, страж OK (2899 ссылок) + self-test 8/8,
 и онтологический мост «состояние → процесс → агент → действие».
 Проверки KB: sc-builder чист, страж OK (2901 ссылка), `repo/` не тронут.
 
+**Обновление 2026-12-15 (шаг 1 оркестратора — KB-мост).** Реализован
+онтологический мост жизненного цикла: добавлены `agent_lifecycle_monitor`
+и `nrel_agent_realization` (`concepts/sc_agents.scs`), все 34 реализации
+`sc_agent_of_*` связаны с семействами `agent_*` и получили платформенную
+связь `nrel_sc_agent_action_class` (`concepts/sc_agent_realizations.scs`),
+а в `rules/rules_mediation_orchestration.scs` добавлены 21 типизированный
+сторож `concept_lifecycle_guard` и 21 правило `rule_lifecycle_*` с явным
+расходом ресурса. Исправлен обход кортежей разбиений `nrel_subdividing`
+в `trust_utils::CollectSubclasses` (`src/common/relation_io.hpp`).
+Добавлен тест `LoadRealKbTest.LifecycleBridgeConnectsStatesToActionsAndValidRules`.
+Проверки: **197/197 ctest**, sc-builder чист, страж OK (2911 ссылок) +
+self-test 8/8, `repo/` не тронут. Дальше — шаг 2 (учёт `n_pend` и сброс
+`N_ph` при строгом убывании Φ в `AgentRecordStateTransition`).
+
 **Дата исходного среза:** 2026-09-14 (обновлено 2026-12-15)
 **Репозиторий:** `https://github.com/Santmus/ostis-intelligent-mediator`, ветка `main`
 **Локальный корень:** `/Users/evgeniy_kazacenko/Наука/OSTIS/ostis-intelligent-mediator/` — один git-репозиторий, внутри две основные части:

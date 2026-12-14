@@ -53,6 +53,7 @@
 
 #include "agent/agent_compute_sim_type.hpp"
 #include "common/float_link_io.hpp"
+#include "common/relation_io.hpp"
 #include "kb_test_repo_config.hpp"
 #include "keynodes/similarity_keynodes.hpp"
 
@@ -161,5 +162,101 @@ TEST_F(LoadRealKbTest, AgentComputeSimTypeUsesFourLevelTaskTypeTaxonomy)
   EXPECT_NEAR(sim, 2.0f / 7.0f, 1e-5f);
 
   agentCtx.UnsubscribeAgent<AgentComputeSimType>();
+#endif
+}
+
+TEST_F(LoadRealKbTest, LifecycleBridgeConnectsStatesToActionsAndValidRules)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  ScAgentContext ctx;
+  auto targetOf = [&](ScAddr const & src, char const * relId) -> ScAddr
+  {
+    ScAddr const rel = ctx.SearchElementBySystemIdentifier(relId);
+    ScIterator5Ptr const it5 =
+        ctx.CreateIterator5(src, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, rel);
+    return it5->Next() ? it5->Get(2) : ScAddr::Empty;
+  };
+  auto roleTargetOf = [&](ScAddr const & src, char const * roleId) -> ScAddr
+  {
+    ScAddr const role = ctx.SearchElementBySystemIdentifier(roleId);
+    ScIterator5Ptr const it5 =
+        ctx.CreateIterator5(src, ScType::ConstPermPosArc, ScType::Unknown, ScType::ConstPermPosArc, role);
+    return it5->Next() ? it5->Get(2) : ScAddr::Empty;
+  };
+
+  ScAddr const activatesRel = ctx.SearchElementBySystemIdentifier("nrel_activates_process");
+  ScAddr const implementsRel = ctx.SearchElementBySystemIdentifier("nrel_implements_process");
+  ScAddr const realizationRel = ctx.SearchElementBySystemIdentifier("nrel_agent_realization");
+  ScAddr const actionClassRel = ctx.SearchElementBySystemIdentifier("nrel_sc_agent_action_class");
+  ScAddr const transitionsRel = ctx.SearchElementBySystemIdentifier("nrel_transitions_to");
+
+  // Собираем семейства агентов нисходящим обходом от concept_sc_agent
+  // (включая кортежи разбиений nrel_subdividing).
+  std::vector<ScAddr> const agentFamilies =
+      trust_utils::CollectSubclasses(ctx, ctx.SearchElementBySystemIdentifier("concept_sc_agent"));
+  ASSERT_GT(agentFamilies.size(), 10u);
+
+  char const * workingStates[] = {
+      "concept_state_interpretation", "concept_state_planning", "concept_state_assignment",
+      "concept_state_execution", "concept_state_aggregation", "concept_state_verification",
+      "concept_state_replanning"};
+
+  for (char const * stateId : workingStates)
+  {
+    ScAddr const stateAddr = ctx.SearchElementBySystemIdentifier(stateId);
+    ASSERT_TRUE(ctx.IsElement(stateAddr)) << stateId;
+    ScIterator5Ptr const procIt =
+        ctx.CreateIterator5(stateAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, activatesRel);
+    ASSERT_TRUE(procIt->Next()) << "state has no nrel_activates_process: " << stateId;
+
+    bool foundAction = false;
+    do
+    {
+      for (ScAddr const & familyAddr : agentFamilies)
+      {
+        if (!ctx.CreateIterator5(
+                familyAddr, ScType::ConstCommonArc, procIt->Get(2), ScType::ConstPermPosArc, implementsRel)
+                ->Next())
+          continue;
+        ScIterator5Ptr const realIt = ctx.CreateIterator5(
+            familyAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, realizationRel);
+        while (realIt->Next())
+        {
+          // Платформенная связь, которую читает ScAgentBuilder::ResolveActionClass.
+          if (ctx.CreateIterator5(
+                  realIt->Get(2), ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, actionClassRel)
+                  ->Next())
+            foundAction = true;
+        }
+      }
+    } while (procIt->Next());
+    // x_int обслуживает внешний NLP-шов (agent_request_interpreter), у которого
+    // намеренно нет C++-реализации; остальные состояния обязаны иметь действие.
+    if (std::string(stateId) != "concept_state_interpretation")
+      EXPECT_TRUE(foundAction) << "no concrete action realization bridged for " << stateId;
+  }
+
+  ScAddr const ruleClass = ctx.SearchElementBySystemIdentifier("concept_sc_rule");
+  ScAddr const guardRel = ctx.SearchElementBySystemIdentifier("nrel_transition_guard");
+  ScIterator3Ptr const rulesIt = ctx.CreateIterator3(ruleClass, ScType::ConstPermPosArc, ScType::Unknown);
+  size_t transitionRulesChecked = 0;
+  while (rulesIt->Next())
+  {
+    ScAddr const fromState = roleTargetOf(rulesIt->Get(2), "rrel_from_state");
+    if (!ctx.IsElement(fromState))
+      continue;
+    ++transitionRulesChecked;
+    ScAddr const toState = roleTargetOf(rulesIt->Get(2), "rrel_to_state");
+    ASSERT_TRUE(ctx.IsElement(toState));
+    EXPECT_TRUE(ctx.IsElement(roleTargetOf(rulesIt->Get(2), "rrel_transition_event")));
+    EXPECT_TRUE(ctx.IsElement(targetOf(rulesIt->Get(2), "nrel_transition_guard")));
+    EXPECT_TRUE(ctx.CreateIterator5(
+                    fromState, ScType::ConstCommonArc, toState, ScType::ConstPermPosArc, transitionsRel)
+                    ->Next())
+        << "orchestration rule declares an edge missing from nrel_transitions_to";
+  }
+  EXPECT_GE(transitionRulesChecked, 20u);
 #endif
 }

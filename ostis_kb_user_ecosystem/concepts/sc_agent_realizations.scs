@@ -7,15 +7,14 @@
 //   ims/ostis_tech/lib_ostis/sectn_lib_reusable_comp_kpm/reusable_sc_agents/
 //   lib_c_agents/{erase_elements,search_of_all_input_arcs}/*.scs
 //
-// Дополняет concept_sc_agents.scs: тот файл описывает 10-12 семейств
+// Дополняет concept_sc_agents.scs: тот файл описывает семейства
 // агентов на уровне процессов жизненного цикла (nrel_implements_process,
-// nrel_realizes_mapping) -- эта секция формализует каждый из 27 уже
+// nrel_realizes_mapping) -- эта секция формализует каждый из 34
 // реализованных C++ агентов (src/agent/*.cpp, module/trust_module.cpp)
 // как конкретную platform_dependent-реализацию, видимую платформенным
 // механизмам (nrel_sc_agent_key_sc_elements, nrel_primary_initiation_condition,
-// nrel_initiation_condition_and_result) -- до этого файла ни один из 26
-// агентов не был объявлен этим способом; они работали только через
-// C++-подписку ScActionInitiatedAgent, минуя онтологический уровень.
+// nrel_initiation_condition_and_result). Связь семейств с реализациями
+// задана в конце файла через nrel_agent_realization.
 //
 // Аргументы в блоках initiation_condition/result привязаны позиционно
 // через rrel_1..rrel_N -- это соответствует тому, как sc-machine
@@ -64,6 +63,7 @@ sc_agent_of_aggregate_trust
 => nrel_main_idtf:
 	[Взвешенная агрегация доверия] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_aggregate_trust;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_aggregate_trust_condition => ..sc_agent_of_aggregate_trust_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -115,6 +115,7 @@ sc_agent_of_build_explanation
 => nrel_main_idtf:
 	[Реификация акта построения объяснения] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_build_explanation;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_build_explanation_condition => ..sc_agent_of_build_explanation_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -168,6 +169,7 @@ sc_agent_of_check_acyclicity
 => nrel_main_idtf:
 	[Проверка ацикличности графа зависимостей подзадач] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_check_acyclicity;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_check_acyclicity_condition => ..sc_agent_of_check_acyclicity_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -213,6 +215,7 @@ sc_agent_of_choose_modality
 => nrel_main_idtf:
 	[Выбор модальности взаимодействия] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_choose_modality;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_choose_modality_condition => ..sc_agent_of_choose_modality_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -260,6 +263,7 @@ sc_agent_of_compute_pi_metric
 => nrel_main_idtf:
 	[Расчёт полноты провенанса] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_compute_pi_metric;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_compute_pi_metric_condition => ..sc_agent_of_compute_pi_metric_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -305,6 +309,7 @@ sc_agent_of_detect_anomalous_request_rate
 => nrel_main_idtf:
 	[Детектирование аномальной частоты запросов] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_detect_anomalous_request_rate;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_detect_anomalous_request_rate_condition => ..sc_agent_of_detect_anomalous_request_rate_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -354,6 +359,7 @@ sc_agent_of_dispatch_ready_subtask
 => nrel_main_idtf:
 	[Перевод готовой подзадачи к исполнению] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_dispatch_ready_subtask;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_dispatch_ready_subtask_condition => ..sc_agent_of_dispatch_ready_subtask_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -399,6 +405,7 @@ sc_agent_of_evaluate_context_aware_layout
 => nrel_main_idtf:
 	[Детектирование условия контекстно-зависимой компоновки] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_evaluate_context_aware_layout;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_evaluate_context_aware_layout_condition => ..sc_agent_of_evaluate_context_aware_layout_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -444,6 +451,7 @@ sc_agent_of_evaluate_progressive_disclosure
 => nrel_main_idtf:
 	[Решение о необходимости прогрессивного раскрытия] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_evaluate_progressive_disclosure;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_evaluate_progressive_disclosure_condition => ..sc_agent_of_evaluate_progressive_disclosure_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -491,6 +499,7 @@ sc_agent_of_exclude_from_coalition
 => nrel_main_idtf:
 	[Исключение отказавшей системы из коалиции] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_exclude_from_coalition;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_exclude_from_coalition_condition => ..sc_agent_of_exclude_from_coalition_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -540,6 +549,7 @@ sc_agent_of_allocate_subtasks
 => nrel_main_idtf:
 	[Распределение подзадачи по допустимым исполнителям] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_allocate_subtasks;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_allocate_subtasks_condition => ..sc_agent_of_allocate_subtasks_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -593,6 +603,7 @@ sc_agent_of_compute_sim_type
 => nrel_main_idtf:
 	[Вычисление таксономического сходства sim_T] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_compute_sim_type;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_compute_sim_type_condition => ..sc_agent_of_compute_sim_type_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -640,6 +651,7 @@ sc_agent_of_handle_no_admissible_assignment
 => nrel_main_idtf:
 	[Обработка отсутствия допустимого назначения] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_handle_no_admissible_assignment;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_handle_no_admissible_assignment_condition => ..sc_agent_of_handle_no_admissible_assignment_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -685,6 +697,7 @@ sc_agent_of_link_explanation_to_provenance
 => nrel_main_idtf:
 	[Связывание акта построения объяснения с провенансом] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_link_explanation_to_provenance;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_link_explanation_to_provenance_condition => ..sc_agent_of_link_explanation_to_provenance_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -734,6 +747,7 @@ sc_agent_of_propagate_to_dependent
 => nrel_main_idtf:
 	[Передача результата зависимой подзадаче] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_propagate_to_dependent;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_propagate_to_dependent_condition => ..sc_agent_of_propagate_to_dependent_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -781,6 +795,7 @@ sc_agent_of_reassign_on_resource_exhaustion
 => nrel_main_idtf:
 	[Массовое переназначение подзадач при истощении ресурса] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_reassign_on_resource_exhaustion;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_reassign_on_resource_exhaustion_condition => ..sc_agent_of_reassign_on_resource_exhaustion_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -826,6 +841,7 @@ sc_agent_of_record_prov_activity
 => nrel_main_idtf:
 	[Регистрация PROV Activity] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_record_prov_activity;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_record_prov_activity_condition => ..sc_agent_of_record_prov_activity_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -875,6 +891,7 @@ sc_agent_of_record_prov_entity
 => nrel_main_idtf:
 	[Регистрация PROV Entity] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_record_prov_entity;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_record_prov_entity_condition => ..sc_agent_of_record_prov_entity_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -922,6 +939,7 @@ sc_agent_of_record_state_transition
 => nrel_main_idtf:
 	[Учёт перехода состояния запроса] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_record_state_transition;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_record_state_transition_condition => ..sc_agent_of_record_state_transition_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -975,6 +993,7 @@ sc_agent_of_register_partial_result
 => nrel_main_idtf:
 	[Регистрация частичного результата] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_register_partial_result;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_register_partial_result_condition => ..sc_agent_of_register_partial_result_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1024,6 +1043,7 @@ sc_agent_of_resolve_by_trust_weighted
 => nrel_main_idtf:
 	[Выбор результата с максимальным доверием] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_resolve_by_trust_weighted;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_resolve_by_trust_weighted_condition => ..sc_agent_of_resolve_by_trust_weighted_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1071,6 +1091,7 @@ sc_agent_of_update_trust_accuracy
 => nrel_main_idtf:
 	[EMA-обновление t_acc] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_update_trust_accuracy;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_update_trust_accuracy_condition => ..sc_agent_of_update_trust_accuracy_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1118,6 +1139,7 @@ sc_agent_of_update_trust_reliability
 => nrel_main_idtf:
 	[EMA-обновление t_rel] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_update_trust_reliability;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_update_trust_reliability_condition => ..sc_agent_of_update_trust_reliability_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1165,6 +1187,7 @@ sc_agent_of_update_trust_security
 => nrel_main_idtf:
 	[EMA-обновление t_sec] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_update_trust_security;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_update_trust_security_condition => ..sc_agent_of_update_trust_security_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1212,6 +1235,7 @@ sc_agent_of_update_trust_transparency
 => nrel_main_idtf:
 	[EMA-обновление t_tr] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_update_trust_transparency;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_update_trust_transparency_condition => ..sc_agent_of_update_trust_transparency_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1259,6 +1283,7 @@ sc_agent_of_validate_cardinality_constraint
 => nrel_main_idtf:
 	[Кардинальная проверка SC-графа] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_validate_cardinality_constraint;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_validate_cardinality_constraint_condition => ..sc_agent_of_validate_cardinality_constraint_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1314,6 +1339,7 @@ sc_agent_of_validate_integration
 => nrel_main_idtf:
 	[Полная валидация интегрированного результата] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_validate_integration;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_validate_integration_condition => ..sc_agent_of_validate_integration_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1361,6 +1387,7 @@ sc_agent_of_validate_provenance_chain
 => nrel_main_idtf:
 	[Достижимость запроса по цепочке nrel_derived_from] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_validate_provenance_chain;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_validate_provenance_chain_condition => ..sc_agent_of_validate_provenance_chain_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1406,6 +1433,7 @@ sc_agent_of_validate_right_to_explanation
 => nrel_main_idtf:
 	[Гейт-проверка права пользователя на объяснение] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_validate_right_to_explanation;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_validate_right_to_explanation_condition => ..sc_agent_of_validate_right_to_explanation_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1453,6 +1481,7 @@ sc_agent_of_aggregate_results
 => nrel_main_idtf:
 	[Агрегация частичных результатов в интегрированный] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_aggregate_results;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_aggregate_results_condition => ..sc_agent_of_aggregate_results_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1502,6 +1531,7 @@ sc_agent_of_publish_result
 => nrel_main_idtf:
 	[Публикация итогового результата пользователю] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_publish_result;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_publish_result_condition => ..sc_agent_of_publish_result_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1549,6 +1579,7 @@ sc_agent_of_reassign_subtask
 => nrel_main_idtf:
 	[Переназначение подзадачи резервному исполнителю при отказе] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_reassign_subtask;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_reassign_subtask_condition => ..sc_agent_of_reassign_subtask_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1604,6 +1635,7 @@ sc_agent_of_escalate_to_human
 => nrel_main_idtf:
 	[Эскалация конфликта человеку без автоматического закрытия конфликта] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_escalate_to_human;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_escalate_to_human_condition => ..sc_agent_of_escalate_to_human_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1655,6 +1687,7 @@ sc_agent_of_execution_monitor
 => nrel_main_idtf:
 	[Контроль ресурсов запроса и тайм-аута с порождением события перехода] (* <- lang_ru;; *);
 <- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_monitor_request_resources;
 => nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
 => nrel_initiation_condition_and_result: (..sc_agent_of_execution_monitor_condition => ..sc_agent_of_execution_monitor_result);
 <= nrel_sc_agent_key_sc_elements:
@@ -1699,3 +1732,60 @@ sc_agent_of_execution_monitor
 	.._action _-> rrel_3:: .._parameter_3;;
 	.._action _-> rrel_4:: .._parameter_4;;
 *];;
+
+
+// ---------------------------------------------------------------------
+// Онтологический мост жизненного цикла (комиссия 15.12.2026, шаг 1):
+//   состояние --nrel_activates_process--> concept_process_*
+//     <--nrel_implements_process-- agent_*
+//     --nrel_agent_realization--> sc_agent_of_*
+//     --nrel_sc_agent_key_sc_elements--> action_*
+// Каждая конкретная C++-реализация привязывается к семейству агентов,
+// реализующему соответствующий процесс жизненного цикла. Агенты,
+// обслуживающие несколько процессов (интегратор, строитель объяснений),
+// перечислены у профильного семейства.
+// ---------------------------------------------------------------------
+
+agent_task_decomposer => nrel_agent_realization: sc_agent_of_check_acyclicity;;
+agent_task_decomposer => nrel_agent_realization: sc_agent_of_handle_no_admissible_assignment;;
+
+agent_task_allocator => nrel_agent_realization: sc_agent_of_allocate_subtasks;;
+agent_task_allocator => nrel_agent_realization: sc_agent_of_compute_sim_type;;
+
+agent_cooperative_executor => nrel_agent_realization: sc_agent_of_dispatch_ready_subtask;;
+agent_cooperative_executor => nrel_agent_realization: sc_agent_of_register_partial_result;;
+agent_cooperative_executor => nrel_agent_realization: sc_agent_of_propagate_to_dependent;;
+
+agent_result_integrator => nrel_agent_realization: sc_agent_of_aggregate_results;;
+agent_result_integrator => nrel_agent_realization: sc_agent_of_resolve_by_trust_weighted;;
+agent_result_integrator => nrel_agent_realization: sc_agent_of_validate_integration;;
+agent_result_integrator => nrel_agent_realization: sc_agent_of_publish_result;;
+agent_result_integrator => nrel_agent_realization: sc_agent_of_escalate_to_human;;
+
+agent_explanation_builder => nrel_agent_realization: sc_agent_of_build_explanation;;
+agent_explanation_builder => nrel_agent_realization: sc_agent_of_choose_modality;;
+agent_explanation_builder => nrel_agent_realization: sc_agent_of_evaluate_progressive_disclosure;;
+agent_explanation_builder => nrel_agent_realization: sc_agent_of_evaluate_context_aware_layout;;
+
+agent_trust_evaluator => nrel_agent_realization: sc_agent_of_update_trust_reliability;;
+agent_trust_evaluator => nrel_agent_realization: sc_agent_of_update_trust_accuracy;;
+agent_trust_evaluator => nrel_agent_realization: sc_agent_of_update_trust_security;;
+agent_trust_evaluator => nrel_agent_realization: sc_agent_of_update_trust_transparency;;
+agent_trust_evaluator => nrel_agent_realization: sc_agent_of_aggregate_trust;;
+
+agent_coalition_reconfigurator => nrel_agent_realization: sc_agent_of_reassign_subtask;;
+agent_coalition_reconfigurator => nrel_agent_realization: sc_agent_of_reassign_on_resource_exhaustion;;
+agent_coalition_reconfigurator => nrel_agent_realization: sc_agent_of_exclude_from_coalition;;
+
+agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_execution_monitor;;
+agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_record_state_transition;;
+agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_detect_anomalous_request_rate;;
+agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_validate_right_to_explanation;;
+
+agent_integrity_checker => nrel_agent_realization: sc_agent_of_validate_cardinality_constraint;;
+agent_integrity_checker => nrel_agent_realization: sc_agent_of_validate_provenance_chain;;
+agent_integrity_checker => nrel_agent_realization: sc_agent_of_compute_pi_metric;;
+
+agent_provenance_registrar => nrel_agent_realization: sc_agent_of_record_prov_entity;;
+agent_provenance_registrar => nrel_agent_realization: sc_agent_of_record_prov_activity;;
+agent_provenance_registrar => nrel_agent_realization: sc_agent_of_link_explanation_to_provenance;;

@@ -62,6 +62,7 @@ concept_sc_agent <= nrel_subdividing: ...
        agent_explanation_builder;
        agent_trust_evaluator;
        agent_coalition_reconfigurator;
+       agent_lifecycle_monitor;
        agent_integrity_checker;
        agent_provenance_registrar;
        agent_context_updater;
@@ -175,6 +176,18 @@ agent_coalition_reconfigurator
 => nrel_agent_input: [текущая коалиция, сигнал реконфигурации];
 => nrel_agent_output: [пересмотренная коалиция];;
 
+agent_lifecycle_monitor
+<- sc_node_class;
+=> nrel_main_idtf:
+    [агент мониторинга жизненного цикла] (* <- lang_ru;; *);
+    [agent_lifecycle_monitor] (* <- lang_en;; *);
+=> nrel_implements_process: concept_process_lifecycle_monitoring;
+=> nrel_primary_condition:
+    [поступление события жизненного цикла, истечение дедлайна или
+     изменение остатков ресурсов восстановления];
+=> nrel_agent_input: [события жизненного цикла, состояние и ресурсы запроса];
+=> nrel_agent_output: [сигналы управления и события переходов];;
+
 agent_integrity_checker
 <- sc_node_class;
 => nrel_main_idtf:
@@ -225,6 +238,22 @@ nrel_implements_process
 <- oriented_relation;
 => nrel_first_domain: concept_sc_agent;
 => nrel_second_domain: concept_lifecycle_process;;
+
+// Связь концептуального семейства агентов с канонической платформенной
+// спецификацией abstract_sc_agent (concepts/sc_agent_realizations.scs).
+// Через спецификацию платформа находит класс действия
+// (nrel_sc_agent_key_sc_elements) и позиционную сигнатуру аргументов
+// (nrel_initiation_condition_and_result), не смешивая мета-уровень
+// abstract_sc_agent с доменным классом concept_intelligent_agent.
+nrel_agent_realization
+<- sc_node_non_role_relation;
+=> nrel_main_idtf:
+    [имеет_реализацию_агента*] (* <- lang_ru;; *);
+    [has_agent_realization*] (* <- lang_en;; *);
+<- binary_relation;
+<- oriented_relation;
+=> nrel_first_domain: concept_sc_agent;
+=> nrel_second_domain: abstract_sc_agent;;
 
 nrel_realizes_mapping
 <- sc_node_non_role_relation;
