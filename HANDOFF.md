@@ -130,6 +130,21 @@ sc-machine 0.10.5 на классовых узлах ненадёжен). Про
 ctest**, sc-builder чист, страж OK (2899 ссылок) + self-test 8/8,
 `repo/` не тронут. Дальше — оркестратор жизненного цикла (§7.1).
 
+**Обновление 2026-12-15 (проектирование оркестратора).** Проведена
+комиссия с открытыми дебатами по оркестратору жизненного цикла (§7.1,
+протокол `agents_vault/Lifecycle Orchestrator Commission 15.12.2026.md`).
+Единогласно выбран неблокирующий пошаговый sc-агент
+`AgentMediationLifecycleCoordinator` (`action_advance_lifecycle`) с
+сериализацией по запросу (при переполнении пула sc-machine вложенные
+`InitiateAndWait` дают «зомби»-действия). Ратифицированы и внесены в KB:
+рёбра `x_0 → x_clar` и `x_replan → x_clar`, 7-й код
+`concept_cause_temporarily_unavailable`, исправление тактов 3–4
+`scenario_lifecycle_recovery.scs` на `x_exec → x_assign`. Ратифицированы
+к реализации: сброс `N_ph` при строгом убывании Φ (включая `n_pend` —
+при `N_ph = 4` линейный маршрут иначе обрывается на `x_exec → x_aggregate`)
+и онтологический мост «состояние → процесс → агент → действие».
+Проверки KB: sc-builder чист, страж OK (2901 ссылка), `repo/` не тронут.
+
 **Дата исходного среза:** 2026-09-14 (обновлено 2026-12-15)
 **Репозиторий:** `https://github.com/Santmus/ostis-intelligent-mediator`, ветка `main`
 **Локальный корень:** `/Users/evgeniy_kazacenko/Наука/OSTIS/ostis-intelligent-mediator/` — один git-репозиторий, внутри две основные части:

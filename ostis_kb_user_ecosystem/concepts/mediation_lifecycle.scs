@@ -475,12 +475,14 @@ concept_state_verification   => nrel_transitions_to: concept_state_replanning;;
 concept_state_replanning     => nrel_transitions_to: concept_state_planning;;
 
 // Переход в уточнение допустим из любого рабочего состояния.
+concept_state_accepted       => nrel_transitions_to: concept_state_clarification;;
 concept_state_interpretation => nrel_transitions_to: concept_state_clarification;;
 concept_state_planning       => nrel_transitions_to: concept_state_clarification;;
 concept_state_assignment     => nrel_transitions_to: concept_state_clarification;;
 concept_state_execution      => nrel_transitions_to: concept_state_clarification;;
 concept_state_aggregation    => nrel_transitions_to: concept_state_clarification;;
 concept_state_verification   => nrel_transitions_to: concept_state_clarification;;
+concept_state_replanning     => nrel_transitions_to: concept_state_clarification;;
 
 // Переход в отказ допустим из любого рабочего состояния (в том числе
 // по тайм-ауту, независимо от значения Φ).

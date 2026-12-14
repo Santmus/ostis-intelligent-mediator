@@ -147,7 +147,16 @@ subtask_forecast => nrel_assigned_to: system_forecaster_b;;
 subtask_forecast => nrel_subtask_status: concept_subtask_status_reassigned;;
 
 // ---------------------------------------------------------------------
-// Такт 3. Отказ B и второе переназначение на C. b_rem: 1 → 0.
+// Между тактами 2 и 3: выдача подзадачи исполнителю B (x_assign → x_exec).
+// ---------------------------------------------------------------------
+
+state_rec_exec_2 <- concept_state_execution;;
+state_rec_exec_2 => nrel_remaining_reassignment_budget: [1];;
+state_rec_exec_2 => nrel_remaining_replanning_depth: [1];;
+
+// ---------------------------------------------------------------------
+// Такт 3. Отказ B и второе переназначение на C (x_exec → x_assign).
+// b_rem: 1 → 0.
 // ---------------------------------------------------------------------
 
 execution_act_rec_b <- concept_execution_act;;
@@ -176,7 +185,7 @@ reassignment_rec_2 => nrel_reassigns: subtask_forecast;;
 
 transition_rec_reassign_2
 <- concept_state_transition;
--> rrel_from_state: state_rec_assign_2;
+-> rrel_from_state: state_rec_exec_2;
 -> rrel_to_state: state_rec_assign_3;
 -> rrel_transition_event: reassignment_rec_2;
 -> rrel_transition_actor: mediator_rec;
@@ -185,6 +194,14 @@ transition_rec_reassign_2 => nrel_caused_by_event: failure_event_b;;
 transition_rec_reassign_2 => nrel_uses_plan_version: plan_rec_v1;;
 
 subtask_forecast => nrel_assigned_to: system_forecaster_c;;
+
+// ---------------------------------------------------------------------
+// Между тактами 3 и 4: выдача подзадачи исполнителю C (x_assign → x_exec).
+// ---------------------------------------------------------------------
+
+state_rec_exec_3 <- concept_state_execution;;
+state_rec_exec_3 => nrel_remaining_reassignment_budget: [0];;
+state_rec_exec_3 => nrel_remaining_replanning_depth: [1];;
 
 // ---------------------------------------------------------------------
 // Такт 4. Отказ C при b_rem = 0. Переназначение более недопустимо,
@@ -225,7 +242,7 @@ plan_rec_v2 => nrel_replans: plan_rec_v1;;
 
 transition_rec_replan
 <- concept_state_transition;
--> rrel_from_state: state_rec_assign_3;
+-> rrel_from_state: state_rec_exec_3;
 -> rrel_to_state: state_rec_replan;
 -> rrel_transition_event: replanning_rec_1;
 -> rrel_transition_actor: mediator_rec;

@@ -769,6 +769,7 @@ concept_failure_cause <= nrel_subdividing: ...
        concept_cause_constraint_violation;
        concept_cause_unresolved_conflict;
        concept_cause_access_denied;
+       concept_cause_temporarily_unavailable;
        concept_cause_timeout;;
 *);;
 
@@ -797,6 +798,11 @@ concept_cause_access_denied
 => nrel_main_idtf: [причина: отказ в доступе] (* <- lang_ru;; *);
 => nrel_main_idtf: [Access_Denied] (* <- lang_en;; *);;
 concept_cause_access_denied <= nrel_inclusion: concept_processing_failure;;
+concept_cause_temporarily_unavailable
+<- sc_node_class;
+=> nrel_main_idtf: [причина: временная недоступность] (* <- lang_ru;; *);
+=> nrel_main_idtf: [Temporarily_Unavailable] (* <- lang_en;; *);;
+concept_cause_temporarily_unavailable <= nrel_inclusion: concept_processing_failure;;
 concept_cause_timeout
 <- sc_node_class;
 => nrel_main_idtf: [причина: истечение времени] (* <- lang_ru;; *);
