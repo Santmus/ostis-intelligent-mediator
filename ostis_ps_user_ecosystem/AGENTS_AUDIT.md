@@ -174,6 +174,22 @@ sc-ссылках KB выровнены обозначения `match` (`w_I`, `
 регистрациях CTest: проверка всех текстовых sc-ссылок KB против канонических
 формул и `part2.tex`, а также `--self-test` на регрессионных паттернах).
 
+Дата этой редакции: 15 декабря 2026 г. — повторная сверка всех 34
+C++-агентов на корректность, правдоподобность и правильность
+(комиссия `agents_vault/Reaudit Commission 15.12.2026.md`, §5.28).
+Механически исправлены: нестрогий разбор чисел в `ReadFloatLinkContent`
+(NaN/Inf и мусорный хвост), валидация границ в
+`AgentValidateCardinalityConstraint`, воскрешение терминальных подзадач
+в `AgentReassignOnResourceExhaustion`, зависание публикации из-за
+неснятой дуги `nrel_has_unresolved_conflict` после разрешения конфликта,
+отклонение пользователей-подклассов (`concept_domain_expert` и др.) в
+`AgentPublishResult`. По ратификации автора: введены классы
+`concept_factual_conflict` / `concept_preference_conflict` и гейт типа
+конфликта в `AgentResolveByTrustWeighted`; переназначенная подзадача
+снимает активное назначение отказавшего и выдаётся из статуса
+`reassigned`; `N_ph` после ресурсного перехода сбрасывается к исходному
+лимиту цикла. Тестов CTest — 196/196.
+
 ## 1. Цель и границы аудита
 
 Проверен проект `ostis_ps_user_ecosystem` на соответствие актуальной концептуальной модели интеллектуального посредника и актуализируемой онтологии `ostis_kb_user_ecosystem`.
@@ -192,7 +208,7 @@ sc-ссылках KB выровнены обозначения `match` (`w_I`, `
 | Проверка | Результат |
 |---|---|
 | Сборка `cmake --build build` | Успешно |
-| `ctest --test-dir build --output-on-failure` | 152 из 152 теста пройдены (13.12.2026, включая `AgentComputeSimType`, страж расхождений и сквозной тест 4-уровневой таксономии на реальной KB) |
+| `ctest --test-dir build --output-on-failure` | 196 из 196 тестов пройдены (15.12.2026, включая `AgentComputeSimType`, страж расхождений, сквозной тест 4-уровневой таксономии на реальной KB и регрессионные тесты повторной сверки) |
 | Сборка KB (`sc-builder --clear`) | Успешно, без ошибок |
 
 ## 3. Состав агентов — сводка
@@ -1504,6 +1520,56 @@ tab:agents: events → control signals). Агент оценивает стор�
 `tests/test_agent_execution_monitor.cpp` (8 тестов). Карточка:
 `agents_vault/AgentExecutionMonitor.md`. Комиссия:
 `agents_vault/Execution Monitor Commission 14.12.2026.md`.
+
+### 5.28. Повторная сверка агентного слоя (15.12.2026, комиссия + ратификация автора)
+
+Протокол: `agents_vault/Reaudit Commission 15.12.2026.md`.
+
+- **Строгий разбор чисел (`common/float_link_io.hpp`):**
+  `ReadFloatLinkContent` требует полного потребления строки и конечности
+  значения. Ранее `std::stof` без проверки хвоста принимал `"0.5abc"` и
+  ISO-даты как числа, а `"nan"` отравлял EMA-обновления доверия.
+- **Кардинальности (`AgentValidateCardinalityConstraint`):** `min` и
+  `max` проверяются как неотрицательные целые (`max >= min`); мусор в
+  непустой ссылке `max` теперь ошибка, а не молчаливое отключение границы.
+- **Массовое переназначение (`AgentReassignOnResourceExhaustion`):**
+  подзадачи в терминальных статусах (`completed`, `failed`, `cancelled`)
+  пропускаются — `n_pend` не увеличивается без расхода `d_max`.
+- **Снятие блокировки после разрешения конфликта
+  (`AgentResolveByTrustWeighted`):** при переводе конфликта в `resolved`
+  удаляются дуги `nrel_has_unresolved_conflict` именно на этот конфликт;
+  сам конфликт и акт разрешения сохраняются в провенансе (статья,
+  eq:integrated).
+- **Подклассы пользователей (`AgentPublishResult`):** принадлежность
+  `concept_user` проверяется общим хелпером `trust_utils::IsClassMember`
+  (`common/relation_io.hpp`) по `nrel_inclusion` и `nrel_subdividing`,
+  поэтому эксперты и конечные пользователи из реальных сценариев KB
+  допускаются к публикации.
+- **Ратифицировано автором (В1):** в `concepts/interactions.scs`
+  введены `concept_factual_conflict` (semantic_inconsistency,
+  logical_contradiction, constraint_violation_conflict,
+  provenance_conflict) и `concept_preference_conflict` (value_conflict,
+  interpretive_divergence). `AgentResolveByTrustWeighted` принимает
+  только конфликт предпочтений; фактический или неклассифицированный
+  конфликт завершается ошибкой (статья, §3.7).
+- **Ратифицировано автором (В2):** `AgentReassignSubtask` при успешном
+  выборе резерва снимает активную дугу `assigned_to` отказавшего
+  (история хранится в прежнем акте распределения и `reassignment_event`),
+  а `AgentDispatchReadySubtask` принимает статусы `proposed` и
+  `reassigned`. Сквозной тест подтверждает полный цикл «отказ → резерв →
+  выдача → результат резерва», при этом результат отказавшего отклоняется.
+- **Ратифицировано автором (В3):** `AgentRecordStateTransition` при
+  расходе `b_rem` или `d_rem` восстанавливает `N_ph` из начального
+  состояния текущего цикла запроса (подъём по цепочке
+  `concept_state_transition`), а не переносит исчерпанный остаток серии.
+- **Техническая находка по sc-machine 0.10.5:** входящий итератор
+  `CreateIterator5(NodeConstClass/Unknown, ConstCommonArc, classNode,
+  ...)` теряет дуги таксономии на классовых узлах; исходящий итератор
+  от корневого класса работает корректно — на нём и построен
+  `IsClassMember`.
+
+Проверки: **196/196 ctest**, `sc-builder --clear` чист (97 файлов),
+страж формул OK (2899 sc-ссылок), self-test 8/8, продакшен `repo/` не изменён.
 
 ## 6. Сильные стороны реализации
 

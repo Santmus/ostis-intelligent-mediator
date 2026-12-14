@@ -16,6 +16,7 @@ using trust_utils::CollectAdmissible;
 using trust_utils::CreateAllocationAct;
 using trust_utils::HasCompleteContext;
 using trust_utils::HasRelation;
+using trust_utils::IsClassMember;
 using trust_utils::IsUnitInterval;
 using trust_utils::LinkByRelation;
 using trust_utils::ReadFloatLinkContent;
@@ -29,27 +30,7 @@ bool ReadBudget(ScAgentContext & context, ScAddr const & stateAddr, float & outV
 {
   ScAddr const linkAddr = TargetOf(context, stateAddr, LifecycleKeynodes::nrel_remaining_reassignment_budget);
   return context.IsElement(linkAddr) && ReadFloatLinkContent(context, linkAddr, outValue)
-         && std::isfinite(outValue) && outValue >= 0.0f && std::floor(outValue) == outValue;
-}
-
-bool IsWorkingState(ScAgentContext & context, ScAddr const & stateAddr)
-{
-  if (context.CheckConnector(LifecycleKeynodes::concept_working_state, stateAddr, ScType::ConstPermPosArc))
-    return true;
-
-  // В реальной KB x_* -- подкласс concept_working_state через
-  // nrel_subdividing, а экземпляр классифицирован только конкретным x_*.
-  ScIterator3Ptr const classesIt =
-      context.CreateIterator3(ScType::NodeConstClass, ScType::ConstPermPosArc, stateAddr);
-  while (classesIt->Next())
-  {
-    ScIterator5Ptr const subIt = context.CreateIterator5(
-        LifecycleKeynodes::concept_working_state, ScType::ConstCommonArc, classesIt->Get(0),
-        ScType::ConstPermPosArc, CoalitionKeynodes::nrel_subdividing);
-    if (subIt->Next())
-      return true;
-  }
-  return false;
+         && outValue >= 0.0f && std::floor(outValue) == outValue;
 }
 }  // namespace
 
@@ -87,7 +68,7 @@ ScResult AgentReassignSubtask::DoProgram(ScAction & action)
   bool reassigned = false;
   ScAddr const stateAddr = TargetOf(m_context, requestAddr, LifecycleKeynodes::nrel_has_state);
   float bRem = 0.0f;
-  bool const inWorkingState = m_context.IsElement(stateAddr) && IsWorkingState(m_context, stateAddr);
+  bool const inWorkingState = IsClassMember(m_context, stateAddr, LifecycleKeynodes::concept_working_state);
   bool const budgetPositive = inWorkingState && ReadBudget(m_context, stateAddr, bRem) && bRem > 0.0f;
 
   if (!budgetPositive)
@@ -119,6 +100,15 @@ ScResult AgentReassignSubtask::DoProgram(ScAction & action)
           ScType::ConstPermPosArc, CoalitionKeynodes::concept_reassignment_event, reassignmentEventAddr);
       LinkByRelation(m_context, reassignmentEventAddr, subtaskAddr, CoalitionKeynodes::nrel_reassigns);
       m_context.GenerateConnector(ScType::ConstPermPosArc, resultLevelAddr, reassignmentEventAddr);
+
+      // Снимаем активное назначение отказавшего исполнителя: история отказа
+      // остаётся в прежнем concept_process_allocation и событии переназначения,
+      // а AllAssigneesReported ждёт результат только от активных исполнителей.
+      ScIterator5Ptr const failedAssignIt = m_context.CreateIterator5(
+          subtaskAddr, ScType::ConstCommonArc, failedSystemAddr, ScType::ConstPermPosArc,
+          CoalitionKeynodes::nrel_assigned_to);
+      while (failedAssignIt->Next())
+        m_context.EraseElement(failedAssignIt->Get(1));
 
       CreateAllocationAct(
           m_context, subtaskAddr, reserve.system, reserve.contract, contextAddr, assignmentTimeAddr,

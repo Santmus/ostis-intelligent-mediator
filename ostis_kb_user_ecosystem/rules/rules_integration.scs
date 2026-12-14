@@ -71,6 +71,11 @@ rule -> rule_resolve_by_argumentation: ...
 // Класс действия для программной (C++) реализации
 // rule_resolve_by_trust_weighted — sc-агент AgentResolveByTrustWeighted
 // (ostis_ps_user_ecosystem/src/agent/agent_resolve_by_trust_weighted.*).
+// Гейт типа конфликта: принимается только concept_preference_conflict
+// (concepts/interactions.scs); фактический или неклассифицированный
+// конфликт отклоняется ошибкой действия. После установки статуса
+// resolved агент удаляет устаревшие дуги nrel_has_unresolved_conflict
+// на этот конфликт, сохраняя сам конфликт и акт разрешения в провенансе.
 // Формирование текстового обоснования выбора не реализовано (задача
 // agent_explanation_builder, не реализованного в проекте).
 // ---------------------------------------------------------------------

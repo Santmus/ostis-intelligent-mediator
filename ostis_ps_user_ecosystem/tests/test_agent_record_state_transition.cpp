@@ -377,6 +377,40 @@ TEST_F(AgentRecordStateTransitionTest, AllowsTerminalClarificationWithoutConsumi
   m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
 }
 
+TEST_F(AgentRecordStateTransitionTest, ResetsPhaseBudgetToCycleInitialValueAfterResourceTransition)
+{
+  m_ctx->SubscribeAgent<AgentRecordStateTransition>();
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_accepted, LifecycleKeynodes::concept_state_execution,
+      LifecycleKeynodes::nrel_transitions_to);
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_assignment,
+      LifecycleKeynodes::nrel_transitions_to);
+
+  RequestFixture const fixture = MakeRequest(*m_ctx, LifecycleKeynodes::concept_state_accepted, 2.0f, 1.0f);
+  auto transition = [&](ScAddr const & toClass)
+  {
+    ScAction action = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
+    action.SetArguments(
+        fixture.requestAddr, toClass, m_ctx->GenerateNode(ScType::ConstNode),
+        m_ctx->GenerateNode(ScType::ConstNode), fixture.contextAddr, fixture.actorAddr);
+    EXPECT_TRUE(action.InitiateAndWait(2000));
+    EXPECT_TRUE(action.IsFinishedSuccessfully());
+    return TargetOf(*m_ctx, fixture.requestAddr, LifecycleKeynodes::nrel_has_state);
+  };
+
+  ScAddr const execStateAddr = transition(LifecycleKeynodes::concept_state_execution);
+  EXPECT_NEAR(ReadResource(*m_ctx, execStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), 3.0f, 0.0001f);
+  // Исчерпываем серию фазовых переходов до нуля перед ресурсным переходом.
+  ASSERT_TRUE(m_ctx->SetLinkContent(
+      TargetOf(*m_ctx, execStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), "0"));
+
+  ScAddr const assignStateAddr = transition(LifecycleKeynodes::concept_state_assignment);
+  EXPECT_NEAR(ReadResource(*m_ctx, assignStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), 4.0f, 0.0001f);
+  EXPECT_NEAR(ReadResource(*m_ctx, assignStateAddr, LifecycleKeynodes::nrel_remaining_reassignment_budget), 1.0f, 0.0001f);
+  m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
+}
+
 TEST_F(AgentRecordStateTransitionTest, SupportsSuccessfulPresentationState)
 {
   m_ctx->SubscribeAgent<AgentRecordStateTransition>();

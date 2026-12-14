@@ -78,4 +78,7 @@ public:
   static inline ScKeynode const rrel_timestamp{"rrel_timestamp", ScType::ConstNodeRole};
   static inline ScKeynode const nrel_recorded_in{"nrel_recorded_in", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_inclusion{"nrel_inclusion", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_subdividing{"nrel_subdividing", ScType::ConstNodeNonRole};
+  static inline ScKeynode const concept_factual_conflict{"concept_factual_conflict", ScType::NodeConstClass};
+  static inline ScKeynode const concept_preference_conflict{"concept_preference_conflict", ScType::NodeConstClass};
 };

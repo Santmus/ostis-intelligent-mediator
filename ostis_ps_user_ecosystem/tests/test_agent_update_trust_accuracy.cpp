@@ -63,6 +63,24 @@ TEST_F(AgentUpdateTrustAccuracyTest, CreatesValueLinkWhenMissing)
   m_ctx->UnsubscribeAgent<AgentUpdateTrustAccuracy>();
 }
 
+TEST_F(AgentUpdateTrustAccuracyTest, RejectsNonFiniteAndTrailingGarbage)
+{
+  m_ctx->SubscribeAgent<AgentUpdateTrustAccuracy>();
+  ScAddr const trustLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, TrustKeynodes::concept_trust_level, trustLevelAddr);
+
+  for (std::string const & badValue : {std::string("nan"), std::string("inf"), std::string("0.5abc"), std::string("2026-12-15T10:00:00Z")})
+  {
+    ScAddr const qualityLinkAddr = m_ctx->GenerateLink(ScType::ConstNodeLink);
+    m_ctx->SetLinkContent(qualityLinkAddr, badValue);
+    ScAction action = m_ctx->GenerateAction(TrustKeynodes::action_update_trust_accuracy);
+    action.SetArguments(trustLevelAddr, qualityLinkAddr);
+    EXPECT_TRUE(action.InitiateAndWait(2000));
+    EXPECT_TRUE(action.IsFinishedWithError()) << badValue;
+  }
+  m_ctx->UnsubscribeAgent<AgentUpdateTrustAccuracy>();
+}
+
 // Проверяет, что действие с некорректными (пустыми) аргументами
 // завершается с ошибкой, а не молча.
 TEST_F(AgentUpdateTrustAccuracyTest, FinishesWithErrorOnMissingArguments)

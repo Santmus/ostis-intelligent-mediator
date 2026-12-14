@@ -1,6 +1,7 @@
 #include "agent_record_state_transition.hpp"
 
 #include <cmath>
+#include <unordered_set>
 
 #include <sc-memory/sc_memory_headers.hpp>
 
@@ -62,6 +63,33 @@ void WriteResource(ScAgentContext & context, ScAddr const & stateAddr, ScAddr co
   ScAddr const linkAddr = context.GenerateLink(ScType::ConstNodeLink);
   WriteFloatLinkContent(context, linkAddr, value);
   LinkByRelation(context, stateAddr, linkAddr, relationAddr);
+}
+
+// Поднимается по цепочке concept_state_transition (rrel_to_state →
+// rrel_from_state) к начальному состоянию текущего цикла запроса и
+// возвращает его исходный лимит N_ph.
+bool ReadInitialPhaseBudget(ScAgentContext & context, ScAddr const & currentStateAddr, float & outValue)
+{
+  std::unordered_set<ScAddr, ScAddrHashFunc> visited;
+  ScAddr cursor = currentStateAddr;
+  visited.insert(cursor);
+
+  while (true)
+  {
+    ScIterator5Ptr const incomingIt = context.CreateIterator5(
+        ScType::Unknown, ScType::ConstPermPosArc, cursor, ScType::ConstPermPosArc,
+        LifecycleKeynodes::rrel_to_state);
+    if (!incomingIt->Next())
+      return ReadResource(context, cursor, LifecycleKeynodes::nrel_remaining_phase_transitions, outValue);
+
+    ScAddr const transitionAddr = incomingIt->Get(0);
+    ScIterator5Ptr const fromIt = context.CreateIterator5(
+        transitionAddr, ScType::ConstPermPosArc, ScType::Unknown, ScType::ConstPermPosArc,
+        LifecycleKeynodes::rrel_from_state);
+    if (!fromIt->Next() || !visited.insert(fromIt->Get(2)).second)
+      return false;
+    cursor = fromIt->Get(2);
+  }
 }
 }  // namespace
 
@@ -139,7 +167,18 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
     }
     dRem -= 1.0f;
   }
-  if (!isReassignmentEdge && !isReplanningEdge && !isTerminalEdge)
+  if (isReassignmentEdge || isReplanningEdge)
+  {
+    // Ресурсный переход завершает текущую серию фазовых переходов:
+    // N_ph восстанавливается к исходному лимиту начала цикла (статья, §3.8 —
+    // ограничение числа ПОДРЯД идущих фазовых переходов).
+    if (!ReadInitialPhaseBudget(m_context, oldStateAddr, phaseRem) || phaseRem <= 0.0f)
+    {
+      m_logger.Error("AgentRecordStateTransition: cannot determine initial phase budget of the cycle.");
+      return action.FinishWithError();
+    }
+  }
+  else if (!isTerminalEdge)
   {
     if (phaseRem <= 0.0f)
     {

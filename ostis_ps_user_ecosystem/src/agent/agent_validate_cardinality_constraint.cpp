@@ -1,6 +1,7 @@
 #include "agent_validate_cardinality_constraint.hpp"
 
 #include <cmath>
+#include <string>
 
 #include <sc-memory/sc_memory_headers.hpp>
 
@@ -84,16 +85,27 @@ ScResult AgentValidateCardinalityConstraint::DoProgram(ScAction & action)
   }
 
   float minCountValue = 0.0f;
-  if (!ReadFloatLinkContent(m_context, minCountAddr, minCountValue))
+  if (!ReadFloatLinkContent(m_context, minCountAddr, minCountValue)
+      || minCountValue < 0.0f || std::floor(minCountValue) != minCountValue)
   {
-    m_logger.Error("AgentValidateCardinalityConstraint: min_count is not a numeric sc-link.");
+    m_logger.Error("AgentValidateCardinalityConstraint: min_count is not a non-negative integer sc-link.");
     return action.FinishWithError();
   }
   auto const minCount = static_cast<long>(std::lround(minCountValue));
 
+  std::string maxContent;
+  bool const hasMaxContent = m_context.GetLinkContent(maxCountAddr, maxContent)
+                             && maxContent.find_first_not_of(" \t\r\n") != std::string::npos;
   float maxCountValue = 0.0f;
-  bool const hasMax = ReadFloatLinkContent(m_context, maxCountAddr, maxCountValue);
-  auto const maxCount = hasMax ? static_cast<long>(std::lround(maxCountValue)) : 0L;
+  if (hasMaxContent
+      && (!ReadFloatLinkContent(m_context, maxCountAddr, maxCountValue)
+          || maxCountValue < minCountValue || std::floor(maxCountValue) != maxCountValue))
+  {
+    m_logger.Error("AgentValidateCardinalityConstraint: max_count is not an integer >= min_count.");
+    return action.FinishWithError();
+  }
+  auto const maxCount = hasMaxContent ? static_cast<long>(std::lround(maxCountValue)) : 0L;
+  bool const hasMax = hasMaxContent;
 
   auto const count = static_cast<long>(CountArcs(m_context, targetAddr, modeAddr, relationAddr));
   bool const valid = count >= minCount && (!hasMax || count <= maxCount);

@@ -6,11 +6,14 @@
 #include <sc-memory/sc_agent.hpp>
 #include <sc-memory/sc_action.hpp>
 
+#include "agent/agent_dispatch_ready_subtask.hpp"
 #include "agent/agent_reassign_subtask.hpp"
 #include "agent/agent_record_state_transition.hpp"
+#include "agent/agent_register_partial_result.hpp"
 #include "keynodes/allocation_keynodes.hpp"
 #include "keynodes/coalition_keynodes.hpp"
 #include "keynodes/lifecycle_keynodes.hpp"
+#include "keynodes/task_keynodes.hpp"
 
 using AgentReassignSubtaskTest = ScMemoryTest;
 
@@ -168,9 +171,8 @@ TEST_F(AgentReassignSubtaskTest, SelectsBestReserveExcludingFailedSystem)
 
   EXPECT_NEAR(ReadIndicator(*m_ctx, resultLevelAddr), 1.0f, 0.0001f);
   auto const assignees = AssigneesOf(*m_ctx, subtaskAddr);
-  EXPECT_TRUE(std::find(assignees.begin(), assignees.end(), failedAddr) != assignees.end());
-  EXPECT_TRUE(std::find(assignees.begin(), assignees.end(), bestReserveAddr) != assignees.end());
-  EXPECT_EQ(assignees.size(), 2u);
+  ASSERT_EQ(assignees.size(), 1u);
+  EXPECT_EQ(assignees.front(), bestReserveAddr);
   EXPECT_EQ(
       TargetOf(*m_ctx, subtaskAddr, CoalitionKeynodes::nrel_subtask_status),
       CoalitionKeynodes::concept_subtask_status_reassigned);
@@ -273,7 +275,50 @@ TEST_F(AgentReassignSubtaskTest, EndToEndWithRecordStateTransitionConsumesBudget
   EXPECT_EQ(
       TargetOf(*m_ctx, subtaskAddr, CoalitionKeynodes::nrel_subtask_status),
       CoalitionKeynodes::concept_subtask_status_reassigned);
+  EXPECT_FALSE(HasRelation(*m_ctx, subtaskAddr, failedAddr, CoalitionKeynodes::nrel_assigned_to));
   m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
+  m_ctx->UnsubscribeAgent<AgentReassignSubtask>();
+}
+
+TEST_F(AgentReassignSubtaskTest, ReassignedSubtaskIsDispatchedAndCompletedByReserveOnly)
+{
+  m_ctx->SubscribeAgent<AgentReassignSubtask>();
+  m_ctx->SubscribeAgent<AgentDispatchReadySubtask>();
+  m_ctx->SubscribeAgent<AgentRegisterPartialResult>();
+
+  ScAddr const contextAddr = MakeContext(*m_ctx);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const failedAddr = MakeCandidate(*m_ctx, subtaskAddr, contextAddr, "0.95");
+  ScAddr const reserveAddr = MakeCandidate(*m_ctx, subtaskAddr, contextAddr, "0.86");
+  LinkByRelation(*m_ctx, subtaskAddr, failedAddr, CoalitionKeynodes::nrel_assigned_to);
+  ScAddr const requestAddr = MakeRequestInState(*m_ctx, LifecycleKeynodes::concept_state_execution, 1.0f);
+
+  RunReassignment(*m_ctx, requestAddr, subtaskAddr, failedAddr, contextAddr);
+
+  ScAddr const dispatchLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction dispatchAction = m_ctx->GenerateAction(TaskKeynodes::action_dispatch_ready_subtask);
+  dispatchAction.SetArguments(subtaskAddr, dispatchLevelAddr);
+  ASSERT_TRUE(dispatchAction.InitiateAndWait(2000));
+  ASSERT_TRUE(dispatchAction.IsFinishedSuccessfully());
+  EXPECT_NEAR(ReadIndicator(*m_ctx, dispatchLevelAddr), 1.0f, 0.0001f);
+
+  ScAddr const failedResultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction lateFailedAction = m_ctx->GenerateAction(TaskKeynodes::action_register_partial_result);
+  lateFailedAction.SetArguments(failedAddr, failedResultAddr, subtaskAddr, contextAddr);
+  ASSERT_TRUE(lateFailedAction.InitiateAndWait(2000));
+  EXPECT_TRUE(lateFailedAction.IsFinishedWithError());
+
+  ScAddr const reserveResultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction reserveAction = m_ctx->GenerateAction(TaskKeynodes::action_register_partial_result);
+  reserveAction.SetArguments(reserveAddr, reserveResultAddr, subtaskAddr, contextAddr);
+  ASSERT_TRUE(reserveAction.InitiateAndWait(2000));
+  ASSERT_TRUE(reserveAction.IsFinishedSuccessfully());
+
+  EXPECT_EQ(
+      TargetOf(*m_ctx, subtaskAddr, TaskKeynodes::nrel_subtask_status),
+      TaskKeynodes::concept_subtask_status_completed);
+  m_ctx->UnsubscribeAgent<AgentRegisterPartialResult>();
+  m_ctx->UnsubscribeAgent<AgentDispatchReadySubtask>();
   m_ctx->UnsubscribeAgent<AgentReassignSubtask>();
 }
 

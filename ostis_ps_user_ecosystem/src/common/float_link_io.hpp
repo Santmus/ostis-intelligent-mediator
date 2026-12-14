@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include <string>
 
 #include <sc-memory/sc_agent_context.hpp>
@@ -12,20 +13,30 @@ namespace trust_utils
 // пара для числовых типов. Поэтому числовые значения хранятся как
 // строки явно, используя проверенный в тестах sc-memory путь
 // (SetLinkContent/GetLinkContent со строкой).
+// Разбор строгий: вся строка (кроме хвостовых пробельных символов)
+// обязана быть конечным числом — std::stof без проверки хвоста парсил
+// бы "0.5abc" или ISO-дату как число, а "nan"/"inf" без исключения.
 inline bool ReadFloatLinkContent(ScAgentContext & context, ScAddr const & linkAddr, float & outValue)
 {
   std::string content;
   if (!context.GetLinkContent(linkAddr, content))
     return false;
 
+  size_t pos = 0;
+  float parsed = 0.0f;
   try
   {
-    outValue = std::stof(content);
+    parsed = std::stof(content, &pos);
   }
   catch (std::exception const &)
   {
     return false;
   }
+
+  if (content.find_first_not_of(" \t\r\n", pos) != std::string::npos || !std::isfinite(parsed))
+    return false;
+
+  outValue = parsed;
   return true;
 }
 

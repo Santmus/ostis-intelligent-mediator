@@ -49,7 +49,8 @@ ScResult AgentDispatchReadySubtask::DoProgram(ScAction & action)
   }
 
   ScAddr const statusAddr = TargetOf(m_context, subtaskAddr, TaskKeynodes::nrel_subtask_status);
-  bool ready = statusAddr == TaskKeynodes::concept_subtask_status_proposed
+  bool ready = (statusAddr == TaskKeynodes::concept_subtask_status_proposed
+                || statusAddr == TaskKeynodes::concept_subtask_status_reassigned)
                && AllDependenciesCompleted(m_context, subtaskAddr);
 
   std::vector<ScAddr> assignees;

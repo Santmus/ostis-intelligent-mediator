@@ -9,6 +9,7 @@
 #include "common/relation_io.hpp"
 #include "keynodes/lifecycle_keynodes.hpp"
 
+using trust_utils::IsClassMember;
 using trust_utils::ReadFloatLinkContent;
 using trust_utils::TargetOf;
 using trust_utils::WriteFloatLinkContent;
@@ -19,25 +20,7 @@ bool ReadResource(ScAgentContext & context, ScAddr const & stateAddr, ScAddr con
 {
   ScAddr const linkAddr = TargetOf(context, stateAddr, relationAddr);
   return context.IsElement(linkAddr) && ReadFloatLinkContent(context, linkAddr, outValue)
-         && std::isfinite(outValue) && outValue >= 0.0f && std::floor(outValue) == outValue;
-}
-
-bool IsWorkingState(ScAgentContext & context, ScAddr const & stateAddr)
-{
-  if (context.CheckConnector(LifecycleKeynodes::concept_working_state, stateAddr, ScType::ConstPermPosArc))
-    return true;
-
-  ScIterator3Ptr const classesIt =
-      context.CreateIterator3(ScType::NodeConstClass, ScType::ConstPermPosArc, stateAddr);
-  while (classesIt->Next())
-  {
-    ScIterator5Ptr const subIt = context.CreateIterator5(
-        LifecycleKeynodes::concept_working_state, ScType::ConstCommonArc, classesIt->Get(0),
-        ScType::ConstPermPosArc, LifecycleKeynodes::nrel_subdividing);
-    if (subIt->Next())
-      return true;
-  }
-  return false;
+         && outValue >= 0.0f && std::floor(outValue) == outValue;
 }
 
 bool IsIsoUtcStamp(std::string const & text)
@@ -114,7 +97,7 @@ ScResult AgentExecutionMonitor::DoProgram(ScAction & action)
   ScAddr const stateAddr = TargetOf(m_context, requestAddr, LifecycleKeynodes::nrel_has_state);
   float bRem = 0.0f;
   float dRem = 0.0f;
-  bool const working = m_context.IsElement(stateAddr) && IsWorkingState(m_context, stateAddr)
+  bool const working = IsClassMember(m_context, stateAddr, LifecycleKeynodes::concept_working_state)
                        && ReadResource(m_context, stateAddr, LifecycleKeynodes::nrel_remaining_reassignment_budget, bRem)
                        && ReadResource(m_context, stateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth, dRem);
 

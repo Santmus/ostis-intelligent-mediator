@@ -8,6 +8,8 @@
 #include "common/relation_io.hpp"
 #include "keynodes/integration_keynodes.hpp"
 
+using trust_utils::IsClassMember;
+using trust_utils::IsUnitInterval;
 using trust_utils::LinkByRelation;
 using trust_utils::ReadFloatLinkContent;
 using trust_utils::SetFunctionalRelationTarget;
@@ -31,7 +33,8 @@ float TrustWeightOf(ScAgentContext & context, ScAddr const & resultAddr)
     return 0.0f;
 
   float weight = 0.0f;
-  ReadFloatLinkContent(context, valueIt->Get(2), weight);
+  if (!ReadFloatLinkContent(context, valueIt->Get(2), weight) || !IsUnitInterval(weight))
+    return 0.0f;
   return weight;
 }
 }  // namespace
@@ -48,6 +51,18 @@ ScResult AgentResolveByTrustWeighted::DoProgram(ScAction & action)
       || !m_context.IsElement(contextAddr))
   {
     m_logger.Error("AgentResolveByTrustWeighted: action does not have all three arguments.");
+    return action.FinishWithError();
+  }
+
+  // Статья, §3.7 и rule_resolve_by_trust_weighted: голосование по доверию
+  // применимо только к конфликту предпочтений. Фактический конфликт требует
+  // верификации, уточнения, эскалации или структурированного отказа.
+  if (!IsClassMember(m_context, conflictAddr, IntegrationKeynodes::concept_result_conflict)
+      || !IsClassMember(m_context, conflictAddr, IntegrationKeynodes::concept_preference_conflict)
+      || IsClassMember(m_context, conflictAddr, IntegrationKeynodes::concept_factual_conflict))
+  {
+    m_logger.Error(
+        "AgentResolveByTrustWeighted: conflict must be classified as a preference conflict, not factual.");
     return action.FinishWithError();
   }
 
@@ -114,6 +129,15 @@ ScResult AgentResolveByTrustWeighted::DoProgram(ScAction & action)
   SetFunctionalRelationTarget(
       m_context, conflictAddr, IntegrationKeynodes::nrel_conflict_status,
       IntegrationKeynodes::concept_conflict_status_resolved);
+
+  // Разрешённый конфликт остаётся в провенансе (conflicts_with, resolved_by,
+  // акт разрешения), но больше не является неразрешённым: снимаем устаревшие
+  // дуги has_unresolved_conflict именно на этот конфликт (статья, eq:integrated).
+  ScIterator5Ptr const unresolvedIt = m_context.CreateIterator5(
+      ScType::Unknown, ScType::ConstCommonArc, conflictAddr, ScType::ConstPermPosArc,
+      IntegrationKeynodes::nrel_has_unresolved_conflict);
+  while (unresolvedIt->Next())
+    m_context.EraseElement(unresolvedIt->Get(1));
 
   ScAddr const resolutionProvenanceAddr = m_context.GenerateNode(ScType::ConstNode);
   m_context.GenerateConnector(

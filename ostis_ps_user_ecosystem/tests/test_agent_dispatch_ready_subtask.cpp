@@ -98,6 +98,32 @@ TEST_F(AgentDispatchReadySubtaskTest, DoesNotDispatchWhenDependencyIncomplete)
   m_ctx->UnsubscribeAgent<AgentDispatchReadySubtask>();
 }
 
+TEST_F(AgentDispatchReadySubtaskTest, DispatchesReassignedSubtask)
+{
+  m_ctx->SubscribeAgent<AgentDispatchReadySubtask>();
+
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const reserveAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, subtaskAddr, reserveAddr, TaskKeynodes::nrel_assigned_to);
+  LinkByRelation(
+      *m_ctx, subtaskAddr, TaskKeynodes::concept_subtask_status_reassigned, TaskKeynodes::nrel_subtask_status);
+
+  ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction action = m_ctx->GenerateAction(TaskKeynodes::action_dispatch_ready_subtask);
+  action.SetArguments(subtaskAddr, resultLevelAddr);
+  ASSERT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  EXPECT_NEAR(ReadIndicator(*m_ctx, resultLevelAddr), 1.0f, 0.0001f);
+  ScIterator5Ptr const statusIt = m_ctx->CreateIterator5(
+      subtaskAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, TaskKeynodes::nrel_subtask_status);
+  ASSERT_TRUE(statusIt->Next());
+  EXPECT_EQ(statusIt->Get(2), TaskKeynodes::concept_subtask_status_in_progress);
+  EXPECT_FALSE(statusIt->Next());
+
+  m_ctx->UnsubscribeAgent<AgentDispatchReadySubtask>();
+}
+
 // Проверяет, что действие с некорректными (пустыми) аргументами
 // завершается с ошибкой, а не молча.
 TEST_F(AgentDispatchReadySubtaskTest, FinishesWithErrorOnMissingArguments)

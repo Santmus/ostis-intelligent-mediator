@@ -51,6 +51,8 @@ public:
       "concept_subtask_status_in_progress", ScType::NodeConstClass};
   static inline ScKeynode const concept_subtask_status_completed{
       "concept_subtask_status_completed", ScType::NodeConstClass};
+  static inline ScKeynode const concept_subtask_status_reassigned{
+      "concept_subtask_status_reassigned", ScType::NodeConstClass};
 
   static inline ScKeynode const concept_partial_result{"concept_partial_result", ScType::NodeConstClass};
   static inline ScKeynode const concept_processing_result{"concept_processing_result", ScType::NodeConstClass};

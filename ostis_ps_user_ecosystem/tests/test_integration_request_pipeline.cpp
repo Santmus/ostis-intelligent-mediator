@@ -178,6 +178,11 @@ TEST_F(IntegrationRequestPipelineTest, ValidatesUpdatesAggregatesAndResolvesConf
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, candidatesGroupAddr, resultFromSystemAddr);
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, candidatesGroupAddr, resultFromCompetitorAddr);
   ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, IntegrationKeynodes::concept_preference_conflict, conflictAddr);
+  LinkByRelation(
+      *m_ctx, IntegrationKeynodes::concept_result_conflict, IntegrationKeynodes::concept_preference_conflict,
+      IntegrationKeynodes::nrel_inclusion);
   ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction resolveAction = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
@@ -461,6 +466,11 @@ TEST_F(IntegrationRequestPipelineTest, BuildsAndValidatesProvenanceFromRequestTo
   }
 
   ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, IntegrationKeynodes::concept_preference_conflict, conflictAddr);
+  LinkByRelation(
+      *m_ctx, IntegrationKeynodes::concept_result_conflict, IntegrationKeynodes::concept_preference_conflict,
+      IntegrationKeynodes::nrel_inclusion);
   ScAction resolveAction = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
   resolveAction.SetArguments(candidatesGroupAddr, conflictAddr, contextAddr);
   ASSERT_TRUE(resolveAction.InitiateAndWait(2000));

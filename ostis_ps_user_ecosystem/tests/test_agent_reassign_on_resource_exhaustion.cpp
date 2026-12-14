@@ -88,7 +88,7 @@ TEST_F(AgentReassignOnResourceExhaustionTest, ReplacesExistingStatusFunctionally
   ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
   LinkByRelation(*m_ctx, subtaskAddr, systemAddr, CoalitionKeynodes::nrel_assigned_to);
   LinkByRelation(
-      *m_ctx, subtaskAddr, CoalitionKeynodes::concept_subtask_status_failed, CoalitionKeynodes::nrel_subtask_status);
+      *m_ctx, subtaskAddr, CoalitionKeynodes::concept_subtask_status_reassigned, CoalitionKeynodes::nrel_subtask_status);
 
   ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
@@ -104,6 +104,46 @@ TEST_F(AgentReassignOnResourceExhaustionTest, ReplacesExistingStatusFunctionally
   EXPECT_EQ(statusIt->Get(2), CoalitionKeynodes::concept_subtask_status_reassigned);
   EXPECT_FALSE(statusIt->Next());  // ровно один статус
 
+  m_ctx->UnsubscribeAgent<AgentReassignOnResourceExhaustion>();
+}
+
+TEST_F(AgentReassignOnResourceExhaustionTest, SkipsTerminalSubtaskStatuses)
+{
+  m_ctx->SubscribeAgent<AgentReassignOnResourceExhaustion>();
+
+  ScAddr const systemAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const completedAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const failedAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const cancelledAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, completedAddr, systemAddr, CoalitionKeynodes::nrel_assigned_to);
+  LinkByRelation(*m_ctx, failedAddr, systemAddr, CoalitionKeynodes::nrel_assigned_to);
+  LinkByRelation(*m_ctx, cancelledAddr, systemAddr, CoalitionKeynodes::nrel_assigned_to);
+  LinkByRelation(
+      *m_ctx, completedAddr, CoalitionKeynodes::concept_subtask_status_completed,
+      CoalitionKeynodes::nrel_subtask_status);
+  LinkByRelation(
+      *m_ctx, failedAddr, CoalitionKeynodes::concept_subtask_status_failed,
+      CoalitionKeynodes::nrel_subtask_status);
+  LinkByRelation(
+      *m_ctx, cancelledAddr, CoalitionKeynodes::concept_subtask_status_cancelled,
+      CoalitionKeynodes::nrel_subtask_status);
+
+  ScAddr const resultLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction action = m_ctx->GenerateAction(CoalitionKeynodes::action_reassign_on_resource_exhaustion);
+  action.SetArguments(systemAddr, resultLevelAddr);
+  ASSERT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  EXPECT_NEAR(ReadIndicator(*m_ctx, resultLevelAddr), 0.0f, 0.0001f);
+  EXPECT_EQ(
+      TargetOf(*m_ctx, completedAddr, CoalitionKeynodes::nrel_subtask_status),
+      CoalitionKeynodes::concept_subtask_status_completed);
+  EXPECT_EQ(
+      TargetOf(*m_ctx, failedAddr, CoalitionKeynodes::nrel_subtask_status),
+      CoalitionKeynodes::concept_subtask_status_failed);
+  EXPECT_EQ(
+      TargetOf(*m_ctx, cancelledAddr, CoalitionKeynodes::nrel_subtask_status),
+      CoalitionKeynodes::concept_subtask_status_cancelled);
   m_ctx->UnsubscribeAgent<AgentReassignOnResourceExhaustion>();
 }
 

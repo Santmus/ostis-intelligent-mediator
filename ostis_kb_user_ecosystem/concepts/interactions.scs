@@ -531,6 +531,43 @@ concept_provenance_conflict
 => nrel_main_idtf: [провенансный конфликт] (* <- lang_ru;; *);;
 concept_provenance_conflict <= nrel_inclusion: concept_result_conflict;;
 
+// Различение фактического конфликта и конфликта предпочтений (статья,
+// раздел 3.7; affirmation_conflict_type_resolution). Используется гейтом
+// rule_resolve_by_trust_weighted: голосование по доверию допустимо только
+// для конфликта предпочтений.
+concept_factual_conflict
+<- sc_node_class;
+=> nrel_main_idtf: [фактический конфликт] (* <- lang_ru;; *);
+=> nrel_main_idtf: [factual conflict] (* <- lang_en;; *);
+<= nrel_inclusion: concept_result_conflict;;
+
+concept_preference_conflict
+<- sc_node_class;
+=> nrel_main_idtf: [конфликт предпочтений] (* <- lang_ru;; *);
+=> nrel_main_idtf: [preference conflict] (* <- lang_en;; *);
+<= nrel_inclusion: concept_result_conflict;;
+
+concept_factual_conflict <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf:
+        [Разбиение фактических конфликтов на несовместимые значения,
+         логические противоречия, нарушения ограничений и конфликты
+         происхождения] (* <- lang_ru;; *);;
+    -> concept_semantic_inconsistency;
+       concept_logical_contradiction;
+       concept_constraint_violation_conflict;
+       concept_provenance_conflict;;
+*);;
+
+concept_preference_conflict <= nrel_subdividing: ...
+(*
+    => nrel_main_idtf:
+        [Разбиение конфликтов предпочтений на ценностные компромиссы
+         и расхождения допустимых интерпретаций] (* <- lang_ru;; *);;
+    -> concept_value_conflict;
+       concept_interpretive_divergence;;
+*);;
+
 // ---------------------------------------------------------------------
 // Статус конфликта. Публикация итогового результата запрещается
 // только при НЕРАЗРЕШЁННОМ конфликте: обнаруженный и разрешённый

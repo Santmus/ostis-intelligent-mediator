@@ -2,6 +2,7 @@
 #include <sc-memory/sc_agent.hpp>
 #include <sc-memory/sc_action.hpp>
 
+#include "agent/agent_publish_result.hpp"
 #include "agent/agent_resolve_by_trust_weighted.hpp"
 #include "keynodes/integration_keynodes.hpp"
 #include "keynodes/trust_keynodes.hpp"
@@ -42,6 +43,18 @@ ScAddr MakeResultWithTrust(ScAgentContext & ctx, float trustValue)
 
   return resultAddr;
 }
+
+ScAddr MakePreferenceConflict(ScAgentContext & ctx)
+{
+  ScAddr const conflictAddr = ctx.GenerateNode(ScType::ConstNode);
+  ScAddr const valueConflictClass = ctx.GenerateNode(ScType::NodeConstClass);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, valueConflictClass, conflictAddr);
+  LinkByRelation(ctx, IntegrationKeynodes::concept_preference_conflict, valueConflictClass,
+                 IntegrationKeynodes::nrel_subdividing);
+  LinkByRelation(ctx, IntegrationKeynodes::concept_result_conflict, IntegrationKeynodes::concept_preference_conflict,
+                 IntegrationKeynodes::nrel_inclusion);
+  return conflictAddr;
+}
 }  // namespace
 
 // Три кандидата с разным доверием -- побеждает система с максимальным
@@ -58,7 +71,7 @@ TEST_F(AgentResolveByTrustWeightedTest, PicksResultFromHighestTrustSystem)
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, resultBest);
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, resultMid);
 
-  ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const conflictAddr = MakePreferenceConflict(*m_ctx);
   ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
@@ -160,7 +173,7 @@ TEST_F(AgentResolveByTrustWeightedTest, TreatsCandidateWithoutTrustChainAsZero)
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, resultNoTrust);
   m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, resultWithTrust);
 
-  ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const conflictAddr = MakePreferenceConflict(*m_ctx);
   ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
@@ -175,6 +188,85 @@ TEST_F(AgentResolveByTrustWeightedTest, TreatsCandidateWithoutTrustChainAsZero)
   m_ctx->UnsubscribeAgent<AgentResolveByTrustWeighted>();
 }
 
+TEST_F(AgentResolveByTrustWeightedTest, RejectsFactualConflict)
+{
+  m_ctx->SubscribeAgent<AgentResolveByTrustWeighted>();
+
+  ScAddr const groupAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, MakeResultWithTrust(*m_ctx, 0.95f));
+  ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const contradictionClass = m_ctx->GenerateNode(ScType::NodeConstClass);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, contradictionClass, conflictAddr);
+  LinkByRelation(*m_ctx, IntegrationKeynodes::concept_factual_conflict, contradictionClass,
+                 IntegrationKeynodes::nrel_subdividing);
+
+  ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
+  action.SetArguments(groupAddr, conflictAddr, m_ctx->GenerateNode(ScType::ConstNode));
+  EXPECT_TRUE(action.InitiateAndWait(2000));
+  EXPECT_TRUE(action.IsFinishedWithError());
+  m_ctx->UnsubscribeAgent<AgentResolveByTrustWeighted>();
+}
+
+TEST_F(AgentResolveByTrustWeightedTest, RejectsUnclassifiedConflict)
+{
+  m_ctx->SubscribeAgent<AgentResolveByTrustWeighted>();
+
+  ScAddr const groupAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, MakeResultWithTrust(*m_ctx, 0.95f));
+  ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, IntegrationKeynodes::concept_result_conflict, conflictAddr);
+
+  ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
+  action.SetArguments(groupAddr, conflictAddr, m_ctx->GenerateNode(ScType::ConstNode));
+  EXPECT_TRUE(action.InitiateAndWait(2000));
+  EXPECT_TRUE(action.IsFinishedWithError());
+  m_ctx->UnsubscribeAgent<AgentResolveByTrustWeighted>();
+}
+
+TEST_F(AgentResolveByTrustWeightedTest, ClearsUnresolvedConflictArcSoResultCanBePublished)
+{
+  m_ctx->SubscribeAgent<AgentResolveByTrustWeighted>();
+  m_ctx->SubscribeAgent<AgentPublishResult>();
+
+  ScAddr const groupAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const winnerAddr = MakeResultWithTrust(*m_ctx, 0.90f);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, groupAddr, winnerAddr);
+  ScAddr const conflictAddr = MakePreferenceConflict(*m_ctx);
+
+  ScAddr const priorResultAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, IntegrationKeynodes::concept_integrated_result, priorResultAddr);
+  LinkByRelation(*m_ctx, priorResultAddr, IntegrationKeynodes::concept_verification_passed,
+                 IntegrationKeynodes::nrel_verified);
+  LinkByRelation(*m_ctx, priorResultAddr, m_ctx->GenerateNode(ScType::ConstNode), IntegrationKeynodes::nrel_explained_by);
+  LinkByRelation(*m_ctx, priorResultAddr, conflictAddr, IntegrationKeynodes::nrel_has_unresolved_conflict);
+  LinkByRelation(*m_ctx, priorResultAddr, conflictAddr, IntegrationKeynodes::nrel_conflicts_with);
+
+  ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);
+  action.SetArguments(groupAddr, conflictAddr, m_ctx->GenerateNode(ScType::ConstNode));
+  ASSERT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  ScIterator5Ptr const unresolvedIt = m_ctx->CreateIterator5(
+      ScType::Unknown, ScType::ConstCommonArc, conflictAddr, ScType::ConstPermPosArc,
+      IntegrationKeynodes::nrel_has_unresolved_conflict);
+  EXPECT_FALSE(unresolvedIt->Next());
+  EXPECT_TRUE(m_ctx->CreateIterator5(
+      priorResultAddr, ScType::ConstCommonArc, conflictAddr, ScType::ConstPermPosArc,
+      IntegrationKeynodes::nrel_conflicts_with)->Next());
+
+  ScAddr const userAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, IntegrationKeynodes::concept_user, userAddr);
+  ScAddr const publishLevelAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAction publishAction = m_ctx->GenerateAction(IntegrationKeynodes::action_publish_result);
+  publishAction.SetArguments(priorResultAddr, userAddr, publishLevelAddr);
+  ASSERT_TRUE(publishAction.InitiateAndWait(2000));
+  ASSERT_TRUE(publishAction.IsFinishedSuccessfully());
+  EXPECT_EQ(TargetOf(*m_ctx, priorResultAddr, IntegrationKeynodes::nrel_delivered_to), userAddr);
+
+  m_ctx->UnsubscribeAgent<AgentPublishResult>();
+  m_ctx->UnsubscribeAgent<AgentResolveByTrustWeighted>();
+}
+
 // Пустая группа кандидатов -- ошибка (нечего выбирать), в отличие от
 // метрик-агентов, где пустой вход трактуется как 0.
 TEST_F(AgentResolveByTrustWeightedTest, FinishesWithErrorOnEmptyCandidatesGroup)
@@ -182,7 +274,7 @@ TEST_F(AgentResolveByTrustWeightedTest, FinishesWithErrorOnEmptyCandidatesGroup)
   m_ctx->SubscribeAgent<AgentResolveByTrustWeighted>();
 
   ScAddr const groupAddr = m_ctx->GenerateNode(ScType::ConstNode);  // без кандидатов
-  ScAddr const conflictAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const conflictAddr = MakePreferenceConflict(*m_ctx);
   ScAddr const contextAddr = m_ctx->GenerateNode(ScType::ConstNode);
 
   ScAction action = m_ctx->GenerateAction(IntegrationKeynodes::action_resolve_by_trust_weighted);

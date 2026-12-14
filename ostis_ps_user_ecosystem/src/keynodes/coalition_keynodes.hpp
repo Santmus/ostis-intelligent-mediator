@@ -27,6 +27,10 @@ public:
       "concept_subtask_status_failed", ScType::NodeConstClass};
   static inline ScKeynode const concept_subtask_status_reassigned{
       "concept_subtask_status_reassigned", ScType::NodeConstClass};
+  static inline ScKeynode const concept_subtask_status_completed{
+      "concept_subtask_status_completed", ScType::NodeConstClass};
+  static inline ScKeynode const concept_subtask_status_cancelled{
+      "concept_subtask_status_cancelled", ScType::NodeConstClass};
 
   static inline ScKeynode const action_exclude_from_coalition{
       "action_exclude_from_coalition", ScType::NodeConstClass};

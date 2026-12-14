@@ -173,6 +173,24 @@ TEST_F(AgentPublishResultTest, EndToEndAfterAgentValidateIntegration)
   m_ctx->UnsubscribeAgent<AgentValidateIntegration>();
 }
 
+TEST_F(AgentPublishResultTest, PublishesToUserSubclassFromRealKb)
+{
+  m_ctx->SubscribeAgent<AgentPublishResult>();
+  ScAddr const resultAddr = MakeIntegratedResult(*m_ctx, /*verified=*/true, /*explained=*/true, /*conflict=*/false);
+  ScAddr const expertAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, IntegrationKeynodes::concept_domain_expert, expertAddr);
+  LinkByRelation(*m_ctx, IntegrationKeynodes::concept_user, IntegrationKeynodes::concept_domain_expert,
+                 IntegrationKeynodes::nrel_subdividing);
+  LinkByRelation(*m_ctx, IntegrationKeynodes::concept_domain_expert, IntegrationKeynodes::concept_user,
+                 IntegrationKeynodes::nrel_inclusion);
+
+  ScAddr const resultLevelAddr = RunPublish(*m_ctx, resultAddr, expertAddr);
+
+  EXPECT_NEAR(ReadIndicator(*m_ctx, resultLevelAddr), 1.0f, 0.0001f);
+  EXPECT_EQ(TargetOf(*m_ctx, resultAddr, IntegrationKeynodes::nrel_delivered_to), expertAddr);
+  m_ctx->UnsubscribeAgent<AgentPublishResult>();
+}
+
 TEST_F(AgentPublishResultTest, FailsWhenResultHasWrongType)
 {
   m_ctx->SubscribeAgent<AgentPublishResult>();

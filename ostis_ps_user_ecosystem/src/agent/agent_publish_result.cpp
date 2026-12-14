@@ -6,6 +6,7 @@
 #include "common/relation_io.hpp"
 #include "keynodes/integration_keynodes.hpp"
 
+using trust_utils::IsClassMember;
 using trust_utils::SetFunctionalRelationTarget;
 using trust_utils::TargetOf;
 using trust_utils::WriteFloatLinkContent;
@@ -44,7 +45,10 @@ ScResult AgentPublishResult::DoProgram(ScAction & action)
     m_logger.Error("AgentPublishResult: result argument is not an integrated result.");
     return action.FinishWithError();
   }
-  if (!m_context.CheckConnector(IntegrationKeynodes::concept_user, userAddr, ScType::ConstPermPosArc))
+  // В реальной KB пользователи типизированы подклассами concept_user
+  // (concept_end_user, concept_domain_expert и др.) через nrel_subdividing
+  // и nrel_inclusion без обязательной прямой дуги concept_user.
+  if (!IsClassMember(m_context, userAddr, IntegrationKeynodes::concept_user))
   {
     m_logger.Error("AgentPublishResult: user argument is not a user.");
     return action.FinishWithError();

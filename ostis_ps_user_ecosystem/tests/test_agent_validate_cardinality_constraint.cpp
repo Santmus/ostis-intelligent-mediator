@@ -150,3 +150,33 @@ TEST_F(AgentValidateCardinalityConstraintTest, FinishesWithErrorOnMissingArgumen
 
   m_ctx->UnsubscribeAgent<AgentValidateCardinalityConstraint>();
 }
+
+TEST_F(AgentValidateCardinalityConstraintTest, RejectsInvalidBoundsAndGarbageMax)
+{
+  m_ctx->SubscribeAgent<AgentValidateCardinalityConstraint>();
+  ScAddr const targetAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  ScAddr const relationAddr = m_ctx->GenerateNode(ScType::ConstNodeNonRole);
+
+  auto runWithBounds = [&](std::string const & minText, std::string const & maxText)
+  {
+    ScAddr const minLink = m_ctx->GenerateLink(ScType::ConstNodeLink);
+    m_ctx->SetLinkContent(minLink, minText);
+    ScAddr const maxLink = m_ctx->GenerateLink(ScType::ConstNodeLink);
+    m_ctx->SetLinkContent(maxLink, maxText);
+    ScAction action = m_ctx->GenerateAction(IntegrityKeynodes::action_validate_cardinality_constraint);
+    action.SetArguments(
+        targetAddr, relationAddr, IntegrityKeynodes::concept_cardinality_check_outgoing_non_role,
+        minLink, maxLink, IntegrityKeynodes::concept_existence_constraint_violation,
+        m_ctx->GenerateNode(ScType::ConstNode));
+    EXPECT_TRUE(action.InitiateAndWait(2000));
+    return action.IsFinishedWithError();
+  };
+
+  EXPECT_TRUE(runWithBounds("nan", ""));
+  EXPECT_TRUE(runWithBounds("-1", ""));
+  EXPECT_TRUE(runWithBounds("0.5", ""));
+  EXPECT_TRUE(runWithBounds("1", "not_a_number"));
+  EXPECT_TRUE(runWithBounds("2", "1"));
+  EXPECT_FALSE(runWithBounds("1", "2"));
+  m_ctx->UnsubscribeAgent<AgentValidateCardinalityConstraint>();
+}

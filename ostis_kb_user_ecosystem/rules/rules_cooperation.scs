@@ -52,7 +52,8 @@ rule -> rule_dispatch_ready_subtask: ...
         [Прав.(запуск готовой подзадачи)] (* <- lang_ru;; *);;
     <= nrel_sc_text_translation: ...
     (*
-        -> [If: assigned_to(σ, s) ∧ subtask_status(σ, proposed)
+        -> [If: assigned_to(σ, s) ∧ (subtask_status(σ, proposed)
+                ∨ subtask_status(σ, reassigned))
                 ∧ ∀σ'. depends_on(σ, σ')
                        → subtask_status(σ', completed),
             Then: установить subtask_status(σ, in_progress)

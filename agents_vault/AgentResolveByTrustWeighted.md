@@ -10,6 +10,20 @@ status: implemented, covered by tests, verified on a live sc-server
 
 ← [[Agent Index]] · from [[Implementation Backlog]] (top-5, #3) · reuses [[Trust Model|trust(s,τ,h)]]
 
+> [!important] Обновление 15.12.2026 ([[Reaudit Commission 15.12.2026]])
+> - Добавлен гейт типа конфликта (статья, §3.7): принимается только
+>   `concept_preference_conflict` (с учётом подклассов по
+>   `nrel_inclusion`/`nrel_subdividing`). Фактический или
+>   неклассифицированный конфликт завершается ошибкой действия.
+> - При установке статуса `resolved` агент удаляет дуги
+>   `nrel_has_unresolved_conflict` на этот конфликт, чтобы разрешённый
+>   результат мог пройти валидацию и публикацию (сам конфликт и акт
+>   разрешения остаются в провенансе).
+> - Разбор веса доверия строгий (конечное число в [0, 1]).
+> - Тестов в `test_agent_resolve_by_trust_weighted.cpp`: 6 (включая
+>   отклонение фактического/неклассифицированного конфликта и сквозную
+>   публикацию после разрешения).
+
 > [!note] The only agent that reads an already computed trust
 > All other six agents either *compute* a trust component or do not know
 > about trust at all. This is the only one that **consumes** the already

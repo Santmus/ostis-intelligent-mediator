@@ -1,9 +1,58 @@
 #pragma once
 
+#include <unordered_set>
+#include <vector>
+
 #include <sc-memory/sc_agent_context.hpp>
+#include <sc-memory/sc_keynodes.hpp>
 
 namespace trust_utils
 {
+namespace detail
+{
+class HierarchyKeynodes : public ScKeynodes
+{
+public:
+  static inline ScKeynode const nrel_inclusion{"nrel_inclusion", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_subdividing{"nrel_subdividing", ScType::ConstNodeNonRole};
+};
+}  // namespace detail
+
+// Проверяет принадлежность элемента классу rootClassAddr напрямую или
+// через подклассы по nrel_inclusion / nrel_subdividing. В sc-памяти
+// `X <= nrel_inclusion: Y;;` и `Y <= nrel_subdividing: (... -> X ...);;`
+// хранятся исходящей дугой Y -> X, поэтому обход идёт вниз от корневого
+// класса по исходящим ConstCommonArc, классифицированным этими отношениями.
+inline bool IsClassMember(ScAgentContext & context, ScAddr const & nodeAddr, ScAddr const & rootClassAddr)
+{
+  if (!context.IsElement(nodeAddr) || !context.IsElement(rootClassAddr))
+    return false;
+
+  std::unordered_set<ScAddr, ScAddrHashFunc> visited;
+  std::vector<ScAddr> frontier{rootClassAddr};
+  visited.insert(rootClassAddr);
+
+  while (!frontier.empty())
+  {
+    ScAddr const currentAddr = frontier.back();
+    frontier.pop_back();
+    if (currentAddr == nodeAddr || context.CheckConnector(currentAddr, nodeAddr, ScType::ConstPermPosArc))
+      return true;
+
+    for (ScKeynode const & relAddr : {detail::HierarchyKeynodes::nrel_inclusion, detail::HierarchyKeynodes::nrel_subdividing})
+    {
+      ScIterator5Ptr const it5 = context.CreateIterator5(
+          currentAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, relAddr);
+      while (it5->Next())
+      {
+        if (visited.insert(it5->Get(2)).second)
+          frontier.push_back(it5->Get(2));
+      }
+    }
+  }
+  return false;
+}
+
 // Ищет цель некорневой (не rrel_*) ориентированной бинарной связи
 // sourceAddr -[relationAddr]-> ?, представленной как ConstCommonArc,
 // классифицированная относительным узлом через ConstPermPosArc --
