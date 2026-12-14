@@ -6,7 +6,7 @@ tags: [moc, trust-agents, provenance-agents]
 # Ontological descriptions of ostis_ps_user_ecosystem agents
 
 The `TrustModule` module ([[ostis_ps_user_ecosystem]]) contains
-thirty-one sc-agents: five implement the rules for updating the trust
+thirty-two sc-agents: five implement the rules for updating the trust
 vector π_tr, one — the computable part of provenance completeness
 metrics, one — detection of anomalous request frequency, one —
 resolution of result conflicts by weighted trust, three — the full life
@@ -33,9 +33,11 @@ transition (Phase 1 of the orchestrator gap, AGENTS_AUDIT.md §7.1).
 Two more close the integration tail: one builds the candidate
 integrated result from a group of partial results
 ([[AgentAggregateResults]], computable core of `rule_aggregate_results`),
-and one admits delivery to the user only under
+one admits delivery to the user only under
 `constraint_integrated_result` and records the functional
-`delivered_to` fact ([[AgentPublishResult]]).
+`delivered_to` fact ([[AgentPublishResult]]), and one performs step-2.5
+reserve reassignment on executor failure with all four admissibility
+conjuncts ([[AgentReassignSubtask]]).
 Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 `ostis_kb_user_ecosystem/rules/`.
 
@@ -70,6 +72,7 @@ Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 | [[AgentComputeSimType]] | `action_compute_sim_type` | float link in `resultLevel` (`sim_T ∈ [0,1]`) | normalized Wu–Palmer over `nrel_inclusion` (BFS LCS, local root `concept_task_type`) |
 | [[AgentAggregateResults]] | `action_aggregate_results` | `concept_integrated_result` + `integrated_in`/`aggregates`/`derived_from` | computable core of `rule_aggregate_results` (strategy is a caller-established premise) |
 | [[AgentPublishResult]] | `action_publish_result` | functional `delivered_to(ir, user)` | operationalizes `constraint_integrated_result` on the recorded verification predicate |
+| [[AgentReassignSubtask]] | `action_reassign_subtask` | `concept_reassignment_event`, new `assigned_to` + allocation act, status `reassigned` | step 2.5 reserve selection over S_(σ,C)∖{s} with `b_rem > 0` gate (shared `allocation_predicates.hpp`) |
 | [[AgentHandleNoAdmissibleAssignment]] | `action_handle_no_admissible_assignment` | indicator + integrity_violation | binary branch on subtask class |
 | [[AgentEvaluateContextAwareLayout]] | `action_evaluate_context_aware_layout` | indicator (decision) + strategy marker | two-flag OR gate over two new ontology flags |
 | [[AgentLinkExplanationToProvenance]] | `action_link_explanation_to_provenance` | `nrel_prov_was_derived_from`/`nrel_prov_used`/`nrel_prov_was_attributed_to` | role-to-relation wiring |

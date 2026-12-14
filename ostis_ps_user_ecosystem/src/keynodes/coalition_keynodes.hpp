@@ -32,4 +32,11 @@ public:
       "action_exclude_from_coalition", ScType::NodeConstClass};
   static inline ScKeynode const action_reassign_on_resource_exhaustion{
       "action_reassign_on_resource_exhaustion", ScType::NodeConstClass};
+  static inline ScKeynode const action_reassign_subtask{
+      "action_reassign_subtask", ScType::NodeConstClass};
+
+  static inline ScKeynode const concept_reassignment_event{
+      "concept_reassignment_event", ScType::NodeConstClass};
+  static inline ScKeynode const nrel_reassigns{"nrel_reassigns", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_subdividing{"nrel_subdividing", ScType::ConstNodeNonRole};
 };

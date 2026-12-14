@@ -1394,6 +1394,46 @@ trust_weighted — §5.2) — за внешним контуром; эскала
 (8 тестов). Карточка: `agents_vault/AgentPublishResult.md`. Комиссия:
 `agents_vault/Integration Tail Commission 13.12.2026.md`.
 
+### 5.25. `AgentReassignSubtask` — переназначение резервному исполнителю (было: строка `AgentReassignSubtask` в §7.5)
+
+**Проблема была:** `rule_reassign_on_executor_failure` предписывала
+выбрать резерва из `S_(σ,C) ∖ {s}` по всем четырём конъюнктам
+`assignable` (шаг 2.5 жадной процедуры гл. 2), но при отказе
+исполнителя никто не создавал ни события переназначения, ни нового
+назначения: `AgentReassignOnResourceExhaustion` (§5.10) лишь помечал
+подзадачи статусом `reassigned` без выбора замены.
+
+**Сделано:** вычислимая часть правила. Гейты — запрос в рабочем
+состоянии (`WorkingState`, включая проверку подклассов через
+`nrel_subdividing` — в реальной KB экземпляр состояния классифицирован
+только конкретным `x_*`), `b_rem > 0` и принадлежность отказавшего
+множеству назначенных. Агент создаёт `concept_reassignment_event` с
+`reassigns(ev, σ)`, выбирает резерва с максимальным `match` по тем же
+четырём конъюнктам, что и распределитель, реифицирует новое назначение
+актом `concept_process_allocation` с провенансом и устанавливает
+`subtask_status(σ, reassigned)`. Прежняя дуга назначения на отказавшего
+остаётся как история отказа. Для исключения расхождения двух
+реализаций предикаты допустимости и построение акта вынесены из
+`agent_allocate_subtasks.cpp` в общий заголовок
+`src/agent/allocation_predicates.hpp` (регрессия распределителя —
+зелёная). Сквозной тест с `AgentRecordStateTransition` проверяет, что
+переход `x_exec → x_assign` списывает `b_rem` ровно один раз (2 → 1).
+
+**Осталось:** расход `b_rem`, переход `x_exec → x_assign` и аудит
+перехода сознательно не дублируются — выполняются
+`AgentRecordStateTransition` (§5.20); автоматический запуск по
+FailureEvent и маршрут при исчерпании `b_rem`/`d_max` — оркестратор
+(§7.1).
+
+Файлы: `src/agent/agent_reassign_subtask.{hpp,cpp}`,
+`src/agent/allocation_predicates.hpp`,
+`src/keynodes/coalition_keynodes.hpp`,
+`rules/rules_coalition_reconfiguration.scs` (`action_reassign_subtask`),
+`concepts/sc_agent_realizations.scs` (`sc_agent_of_reassign_subtask`),
+`tests/test_agent_reassign_subtask.cpp` (7 тестов). Карточка:
+`agents_vault/AgentReassignSubtask.md`. Комиссия:
+`agents_vault/Reassign Subtask Commission 14.12.2026.md`.
+
 ## 6. Сильные стороны реализации
 
 Раздел не менялся — актуален для всех агентов независимо от статуса выше.
@@ -1563,7 +1603,7 @@ AgentProvenanceRecovery           → восстанавливает пропу�
 | `AgentValidatePlan` | Проверяет ацикличность, полноту и допустимость плана. |
 | ~~`AgentAllocateSubtasks`~~ | Выбирает исполнителей по `match`, политикам доступа и доступности — **реализован 13.09.2026, перенесён в §5.21**; блокировка §7.3 снята, §7.4 остаётся архитектурной. |
 | `AgentExecutionMonitor` | Отслеживает завершение, тайм-аут, недоступность и нарушения. |
-| `AgentReassignSubtask` | Использует бюджет `b_q`, меняет исполнителя, не меняя структуру плана. |
+| `AgentReassignSubtask` | Использует бюджет `b_q`, меняет исполнителя, не меняя структуру плана — **вычислимая часть реализована 14.12.2026, перенесён в §5.25** (гейт `b_rem > 0`; списание `b_rem` — у `AgentRecordStateTransition`). |
 | `AgentReplanRequest` | Использует `d_max`, создаёт новую версию плана. |
 | `AgentRegisterExecutionAudit` | Создаёт `ExecutionAct`, `AuditRecord`, `ProvenanceRecord` — частично закрыто `AgentRegisterPartialResult` (§5.1). |
 | `AgentAggregateResults` | Создаёт кандидат итогового результата из частичных результатов — **реализован 13.12.2026, перенесён в §5.23**. |
@@ -1636,7 +1676,10 @@ integration/security) — не меняет архитектурный замы�
    сумма `repo/` до и после сборки идентична.
 2. Успешного сквозного маршрута от запроса до `x_present`.
 3. Неоднозначного запроса и перехода в `x_clar`.
-4. Тайм-аута исполнителя и переназначения с уменьшением `b_q`.
+4. Тайм-аута исполнителя и переназначения с уменьшением `b_q` — ветвь
+   переназначения с уменьшением `b_q` закрыта сквозным тестом
+   `AgentReassignSubtask` + `AgentRecordStateTransition` (§5.25);
+   триггер по тайм-ауту ждёт мониторинга/оркестратора.
 5. Исчерпания `b_q` и перехода к перепланированию.
 6. Исчерпания `d_max` и структурированного отказа `⟨c,varrho,a⟩`.
 7. Неразрешённого конфликта и запрета публикации результата.

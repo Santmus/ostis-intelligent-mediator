@@ -11,7 +11,8 @@ section_rules_coalition_reconfiguration
     [Subsection. Coalition Reconfiguration Rules (π_rec)] (* <- lang_en;; *);
 <- atomic_section;
 <- rrel_key_sc_element: action_exclude_from_coalition;
-<- rrel_key_sc_element: action_reassign_on_resource_exhaustion;;
+<- rrel_key_sc_element: action_reassign_on_resource_exhaustion;
+<- rrel_key_sc_element: action_reassign_subtask;;
 
 // ---------------------------------------------------------------------
 // Правила раздельного расхода ресурсов восстановления. Переназначение
@@ -187,3 +188,19 @@ rule -> rule_on_context_drift: ...
                   и переформировать коалицию.] (* <- lang_ru;; *);;
     *);;
 *);;
+
+// ---------------------------------------------------------------------
+// Класс действия для sc-агента AgentReassignSubtask
+// (ostis_ps_user_ecosystem/src/agent/agent_reassign_subtask.*) --
+// вычислимая часть rule_reassign_on_executor_failure (шаг 2.5 гл. 2):
+// резерв s' ∈ S_(σ,C) ∖ {s} по всем четырём конъюнктам assignable,
+// событие concept_reassignment_event и статус reassigned. Расход b_rem,
+// переход x_exec → x_assign и аудит перехода выполняет
+// AgentRecordStateTransition (§5.20) -- единственный писатель бюджета.
+// ---------------------------------------------------------------------
+
+action_reassign_subtask
+<- sc_node_class;
+=> nrel_main_idtf:
+    [действие: переназначить подзадачу резервному исполнителю] (* <- lang_ru;; *);
+    [action: reassign subtask to reserve executor] (* <- lang_en;; *);;

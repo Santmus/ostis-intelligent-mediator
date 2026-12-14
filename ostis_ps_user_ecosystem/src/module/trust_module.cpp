@@ -31,6 +31,7 @@
 #include "agent/agent_compute_sim_type.hpp"
 #include "agent/agent_aggregate_results.hpp"
 #include "agent/agent_publish_result.hpp"
+#include "agent/agent_reassign_subtask.hpp"
 
 // AgentComputePiMetric/AgentValidateProvenanceChain/AgentRecordProvEntity/
 // AgentRecordProvActivity/AgentLinkExplanationToProvenance (провенанс),
@@ -84,4 +85,5 @@ SC_MODULE_REGISTER(TrustModule)
     ->Agent<AgentAllocateSubtasks>()
     ->Agent<AgentComputeSimType>()
     ->Agent<AgentAggregateResults>()
-    ->Agent<AgentPublishResult>();
+    ->Agent<AgentPublishResult>()
+    ->Agent<AgentReassignSubtask>();

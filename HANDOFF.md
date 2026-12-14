@@ -69,7 +69,22 @@ AgentHandleNoAdmissibleAssignment) — зарегистрирован, код н
 §7.5, §9 (пункт про публикацию закрыт). Проверки: 165/165 ctest,
 sc-builder чист, страж OK (2880 ссылок) + self-test 8/8, repo/ не тронут.
 
-**Дата исходного среза:** 2026-09-14 (обновлено 2026-12-13)
+**Обновление 2026-12-14.** Реализован **`AgentReassignSubtask`**
+(комиссия `agents_vault/Reassign Subtask Commission 14.12.2026.md`) —
+вычислимая часть `rule_reassign_on_executor_failure` (шаг 2.5 гл. 2):
+гейты WorkingState (включая подклассы через `nrel_subdividing`) и
+`b_rem > 0`, выбор резерва s' ∈ S_(σ,C) ∖ {s} по всем четырём
+конъюнктам `assignable`, `concept_reassignment_event`, новый акт
+`concept_process_allocation` и статус `reassigned`. Общие предикаты
+допустимости и построение акта вынесены в
+`src/agent/allocation_predicates.hpp` (распределитель и переназначение
+не расходятся). Расход `b_rem` не дублируется — остаётся у
+`AgentRecordStateTransition`; сквозной тест двух агентов проверяет
+списание ровно один раз (2 → 1). Агентов стало 32, `ctest` — **172/172**,
+страж OK (2883 ссылки) + self-test 8/8, `repo/` не тронут. AGENTS_AUDIT:
+§5.25, §7.5, §7.7 (п. 4).
+
+**Дата исходного среза:** 2026-09-14 (обновлено 2026-12-14)
 **Репозиторий:** `https://github.com/Santmus/ostis-intelligent-mediator`, ветка `main`
 **Локальный корень:** `/Users/evgeniy_kazacenko/Наука/OSTIS/ostis-intelligent-mediator/` — один git-репозиторий, внутри две основные части:
 - `ostis_kb_user_ecosystem/` — онтология (SC-code, `.scs`), 97 файлов;

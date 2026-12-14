@@ -27,6 +27,7 @@
 section_concept_sc_agents
 <- rrel_key_sc_element: sc_agent_of_aggregate_trust;
 <- rrel_key_sc_element: sc_agent_of_aggregate_results;
+<- rrel_key_sc_element: sc_agent_of_reassign_subtask;
 <- rrel_key_sc_element: sc_agent_of_publish_result;
 <- rrel_key_sc_element: sc_agent_of_build_explanation;
 <- rrel_key_sc_element: sc_agent_of_allocate_subtasks;
@@ -1540,4 +1541,59 @@ sc_agent_of_publish_result
 	.._action _-> rrel_1:: .._parameter_1;;
 	.._action _-> rrel_2:: .._parameter_2;;
 	.._action _-> rrel_3:: .._parameter_3;;
+*];;
+
+sc_agent_of_reassign_subtask
+=> nrel_main_idtf:
+	[Переназначение подзадачи резервному исполнителю при отказе] (* <- lang_ru;; *);
+<- abstract_sc_agent;
+=> nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
+=> nrel_initiation_condition_and_result: (..sc_agent_of_reassign_subtask_condition => ..sc_agent_of_reassign_subtask_result);
+<= nrel_sc_agent_key_sc_elements:
+	{
+		action_initiated;
+		action;
+		action_reassign_subtask
+	};
+
+=> nrel_inclusion:
+	.c_realization_of_agent_of_reassign_subtask
+	(*
+		<- platform_dependent_abstract_sc_agent;;
+		<= nrel_sc_agent_program:
+		{
+			[path=src/agent/agent_reassign_subtask.hpp; syntax=cpp];
+			[path=src/agent/agent_reassign_subtask.cpp; syntax=cpp]
+		};;
+
+		-> sc_agent_of_reassign_subtask_active_c (* <- active_sc_agent;; *);;
+	*);;
+
+..sc_agent_of_reassign_subtask_condition
+= [*
+	action_reassign_subtask _-> .._action;;
+	action_initiated _-> .._action;;
+	action _-> .._action;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+	.._action _-> rrel_5:: .._parameter_5;;
+	.._action _-> rrel_6:: .._parameter_6;;
+	.._action _-> rrel_7:: .._parameter_7;;
+*];;
+
+..sc_agent_of_reassign_subtask_result
+= [*
+	action_reassign_subtask _-> .._action;;
+	action_finished _-> .._action;;
+	action _-> .._action;;
+	.._action _=> nrel_result:: .._answer;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+	.._action _-> rrel_5:: .._parameter_5;;
+	.._action _-> rrel_6:: .._parameter_6;;
+	.._action _-> rrel_7:: .._parameter_7;;
 *];;
