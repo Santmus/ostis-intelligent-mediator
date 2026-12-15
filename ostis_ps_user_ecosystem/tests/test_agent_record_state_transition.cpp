@@ -60,6 +60,25 @@ void SetResource(ScAgentContext & ctx, ScAddr const & stateAddr, ScAddr const & 
   LinkByRelation(ctx, stateAddr, linkAddr, relationAddr);
 }
 
+void SetSubtaskStatus(ScAgentContext & ctx, ScAddr const & subtaskAddr, ScAddr const & statusAddr)
+{
+  ScIterator5Ptr const it5 = ctx.CreateIterator5(
+      subtaskAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
+      LifecycleKeynodes::nrel_subtask_status);
+  if (it5->Next())
+    ctx.EraseElement(it5->Get(1));
+  LinkByRelation(ctx, subtaskAddr, statusAddr, LifecycleKeynodes::nrel_subtask_status);
+}
+
+ScAddr AddSubtask(ScAgentContext & ctx, ScAddr const & requestAddr, ScAddr const & statusAddr)
+{
+  ScAddr const subtaskAddr = ctx.GenerateNode(ScType::ConstNode);
+  LinkByRelation(ctx, requestAddr, subtaskAddr, LifecycleKeynodes::nrel_decomposed_into);
+  if (statusAddr.IsValid())
+    SetSubtaskStatus(ctx, subtaskAddr, statusAddr);
+  return subtaskAddr;
+}
+
 float ReadResource(ScAgentContext & ctx, ScAddr const & stateAddr, ScAddr const & relationAddr)
 {
   ScAddr const linkAddr = TargetOf(ctx, stateAddr, relationAddr);
@@ -433,5 +452,170 @@ TEST_F(AgentRecordStateTransitionTest, SupportsSuccessfulPresentationState)
   ScAddr const newStateAddr = TargetOf(*m_ctx, fixture.requestAddr, LifecycleKeynodes::nrel_has_state);
   EXPECT_TRUE(m_ctx->CheckConnector(
       LifecycleKeynodes::concept_state_presentation, newStateAddr, ScType::ConstPermPosArc));
+  m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
+}
+
+// Линейный маршрут из протокола комиссии (§3 п. 1): при N_ph = 4 четыре
+// служебных перехода x_0 → x_int → x_plan → x_assign → x_exec исчерпывают
+// серию, но завершение подзадач в x_exec строго уменьшает n_pend (2 → 0),
+// поэтому x_exec → x_aggregate сбрасывает N_ph к 4, и маршрут доходит до
+// терминального x_present.
+TEST_F(AgentRecordStateTransitionTest, LinearPipelineSucceedsWithPhaseBudgetFourAfterSubtaskCompletion)
+{
+  m_ctx->SubscribeAgent<AgentRecordStateTransition>();
+
+  ScAddr const edges[][2] = {
+      {LifecycleKeynodes::concept_state_accepted, LifecycleKeynodes::concept_state_interpretation},
+      {LifecycleKeynodes::concept_state_interpretation, LifecycleKeynodes::concept_state_planning},
+      {LifecycleKeynodes::concept_state_planning, LifecycleKeynodes::concept_state_assignment},
+      {LifecycleKeynodes::concept_state_assignment, LifecycleKeynodes::concept_state_execution},
+      {LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_aggregation},
+      {LifecycleKeynodes::concept_state_aggregation, LifecycleKeynodes::concept_state_verification},
+      {LifecycleKeynodes::concept_state_verification, LifecycleKeynodes::concept_state_presentation},
+  };
+  for (auto const & edge : edges)
+    LinkByRelation(*m_ctx, edge[0], edge[1], LifecycleKeynodes::nrel_transitions_to);
+  m_ctx->GenerateConnector(
+      ScType::ConstPermPosArc, LifecycleKeynodes::concept_terminal_state,
+      LifecycleKeynodes::concept_state_presentation);
+
+  RequestFixture const fixture = MakeRequest(*m_ctx, LifecycleKeynodes::concept_state_accepted, 2.0f, 1.0f);
+  ScAddr const s1 = AddSubtask(*m_ctx, fixture.requestAddr, ScAddr::Empty);
+  ScAddr const s2 = AddSubtask(*m_ctx, fixture.requestAddr, ScAddr::Empty);
+
+  auto advance = [&](ScAddr const & toClass) -> ScAddr
+  {
+    ScAction action = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
+    action.SetArguments(
+        fixture.requestAddr, toClass, m_ctx->GenerateNode(ScType::ConstNode),
+        m_ctx->GenerateNode(ScType::ConstNode), fixture.contextAddr, fixture.actorAddr);
+    EXPECT_TRUE(action.InitiateAndWait(2000));
+    EXPECT_TRUE(action.IsFinishedSuccessfully());
+    return TargetOf(*m_ctx, fixture.requestAddr, LifecycleKeynodes::nrel_has_state);
+  };
+
+  ScAddr stateAddr = advance(LifecycleKeynodes::concept_state_interpretation);
+  stateAddr = advance(LifecycleKeynodes::concept_state_planning);
+  stateAddr = advance(LifecycleKeynodes::concept_state_assignment);
+  stateAddr = advance(LifecycleKeynodes::concept_state_execution);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), 0.0f, 0.0001f);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks), 2.0f, 0.0001f);
+
+  SetSubtaskStatus(*m_ctx, s1, LifecycleKeynodes::concept_subtask_status_completed);
+  SetSubtaskStatus(*m_ctx, s2, LifecycleKeynodes::concept_subtask_status_completed);
+
+  stateAddr = advance(LifecycleKeynodes::concept_state_aggregation);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), 4.0f, 0.0001f);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks), 0.0f, 0.0001f);
+
+  stateAddr = advance(LifecycleKeynodes::concept_state_verification);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), 3.0f, 0.0001f);
+  stateAddr = advance(LifecycleKeynodes::concept_state_presentation);
+  EXPECT_TRUE(m_ctx->CheckConnector(
+      LifecycleKeynodes::concept_state_presentation, stateAddr, ScType::ConstPermPosArc));
+
+  m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
+}
+
+TEST_F(AgentRecordStateTransitionTest, ResetsPhaseBudgetAfterReplanningSeriesWhenSubtaskCompletes)
+{
+  m_ctx->SubscribeAgent<AgentRecordStateTransition>();
+
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_replanning,
+      LifecycleKeynodes::nrel_transitions_to);
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_replanning, LifecycleKeynodes::concept_state_planning,
+      LifecycleKeynodes::nrel_transitions_to);
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_planning, LifecycleKeynodes::concept_state_assignment,
+      LifecycleKeynodes::nrel_transitions_to);
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_assignment, LifecycleKeynodes::concept_state_execution,
+      LifecycleKeynodes::nrel_transitions_to);
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_aggregation,
+      LifecycleKeynodes::nrel_transitions_to);
+
+  RequestFixture const fixture = MakeRequest(*m_ctx, LifecycleKeynodes::concept_state_execution, 0.0f, 1.0f);
+  ScAddr const s1 = AddSubtask(*m_ctx, fixture.requestAddr, ScAddr::Empty);
+  AddSubtask(*m_ctx, fixture.requestAddr, ScAddr::Empty);
+
+  auto advance = [&](ScAddr const & toClass) -> ScAddr
+  {
+    ScAction action = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
+    action.SetArguments(
+        fixture.requestAddr, toClass, m_ctx->GenerateNode(ScType::ConstNode),
+        m_ctx->GenerateNode(ScType::ConstNode), fixture.contextAddr, fixture.actorAddr);
+    EXPECT_TRUE(action.InitiateAndWait(2000));
+    EXPECT_TRUE(action.IsFinishedSuccessfully());
+    return TargetOf(*m_ctx, fixture.requestAddr, LifecycleKeynodes::nrel_has_state);
+  };
+
+  ScAddr stateAddr = advance(LifecycleKeynodes::concept_state_replanning);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth), 0.0f, 0.0001f);
+  stateAddr = advance(LifecycleKeynodes::concept_state_planning);
+  stateAddr = advance(LifecycleKeynodes::concept_state_assignment);
+  stateAddr = advance(LifecycleKeynodes::concept_state_execution);
+  ASSERT_TRUE(m_ctx->SetLinkContent(
+      TargetOf(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), "0"));
+
+  SetSubtaskStatus(*m_ctx, s1, LifecycleKeynodes::concept_subtask_status_completed);
+  stateAddr = advance(LifecycleKeynodes::concept_state_aggregation);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), 4.0f, 0.0001f);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks), 1.0f, 0.0001f);
+  EXPECT_NEAR(ReadResource(*m_ctx, stateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth), 0.0f, 0.0001f);
+
+  m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
+}
+
+TEST_F(AgentRecordStateTransitionTest, FinishesWithErrorWhenPendingSubtasksUnchangedAtZeroPhaseBudget)
+{
+  m_ctx->SubscribeAgent<AgentRecordStateTransition>();
+
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_aggregation,
+      LifecycleKeynodes::nrel_transitions_to);
+  RequestFixture const fixture = MakeRequest(*m_ctx, LifecycleKeynodes::concept_state_execution, 2.0f, 1.0f);
+  SetResource(*m_ctx, fixture.oldStateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks, 1.0f);
+  ASSERT_TRUE(m_ctx->SetLinkContent(
+      TargetOf(*m_ctx, fixture.oldStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions), "0"));
+  AddSubtask(*m_ctx, fixture.requestAddr, ScAddr::Empty);
+
+  ScAction action = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
+  action.SetArguments(
+      fixture.requestAddr, LifecycleKeynodes::concept_state_aggregation,
+      m_ctx->GenerateNode(ScType::ConstNode), m_ctx->GenerateNode(ScType::ConstNode),
+      fixture.contextAddr, fixture.actorAddr);
+  EXPECT_TRUE(action.InitiateAndWait(2000));
+  EXPECT_TRUE(action.IsFinishedWithError());
+  EXPECT_EQ(TargetOf(*m_ctx, fixture.requestAddr, LifecycleKeynodes::nrel_has_state), fixture.oldStateAddr);
+
+  m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
+}
+
+TEST_F(AgentRecordStateTransitionTest, CountsOnlyNonTerminalSubtasksInPendingSnapshot)
+{
+  m_ctx->SubscribeAgent<AgentRecordStateTransition>();
+
+  LinkByRelation(
+      *m_ctx, LifecycleKeynodes::concept_state_execution, LifecycleKeynodes::concept_state_aggregation,
+      LifecycleKeynodes::nrel_transitions_to);
+  RequestFixture const fixture = MakeRequest(*m_ctx, LifecycleKeynodes::concept_state_execution, 2.0f, 1.0f);
+  AddSubtask(*m_ctx, fixture.requestAddr, LifecycleKeynodes::concept_subtask_status_completed);
+  AddSubtask(*m_ctx, fixture.requestAddr, LifecycleKeynodes::concept_subtask_status_failed);
+  AddSubtask(*m_ctx, fixture.requestAddr, LifecycleKeynodes::concept_subtask_status_cancelled);
+  AddSubtask(*m_ctx, fixture.requestAddr, ScAddr::Empty);
+
+  ScAction action = m_ctx->GenerateAction(LifecycleKeynodes::action_record_state_transition);
+  action.SetArguments(
+      fixture.requestAddr, LifecycleKeynodes::concept_state_aggregation,
+      m_ctx->GenerateNode(ScType::ConstNode), m_ctx->GenerateNode(ScType::ConstNode),
+      fixture.contextAddr, fixture.actorAddr);
+  EXPECT_TRUE(action.InitiateAndWait(2000));
+  ASSERT_TRUE(action.IsFinishedSuccessfully());
+
+  ScAddr const newStateAddr = TargetOf(*m_ctx, fixture.requestAddr, LifecycleKeynodes::nrel_has_state);
+  EXPECT_NEAR(ReadResource(*m_ctx, newStateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks), 1.0f, 0.0001f);
   m_ctx->UnsubscribeAgent<AgentRecordStateTransition>();
 }

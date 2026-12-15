@@ -91,6 +91,26 @@ bool ReadInitialPhaseBudget(ScAgentContext & context, ScAddr const & currentStat
     cursor = fromIt->Get(2);
   }
 }
+
+float CountPendingSubtasks(ScAgentContext & context, ScAddr const & requestAddr)
+{
+  float pending = 0.0f;
+  ScIterator5Ptr const subtasksIt = context.CreateIterator5(
+      requestAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
+      LifecycleKeynodes::nrel_decomposed_into);
+  while (subtasksIt->Next())
+  {
+    ScAddr const statusAddr = TargetOf(context, subtasksIt->Get(2), LifecycleKeynodes::nrel_subtask_status);
+    // Терминальные статусы подзадач (статья, §3.8: executed/rejected/cancelled)
+    // уже учтены в Reaudit Commission 15.12.2026 (Д3).
+    if (statusAddr == LifecycleKeynodes::concept_subtask_status_completed
+        || statusAddr == LifecycleKeynodes::concept_subtask_status_failed
+        || statusAddr == LifecycleKeynodes::concept_subtask_status_cancelled)
+      continue;
+    pending += 1.0f;
+  }
+  return pending;
+}
 }  // namespace
 
 ScAddr AgentRecordStateTransition::GetActionClass() const
@@ -143,6 +163,20 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
     return action.FinishWithError();
   }
 
+  ScAddr const pendingLinkAddr = TargetOf(m_context, oldStateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks);
+  float pendingPrev = 0.0f;
+  bool const hasPendingSnapshot = m_context.IsElement(pendingLinkAddr);
+  if (hasPendingSnapshot
+      && (!ReadFloatLinkContent(m_context, pendingLinkAddr, pendingPrev) || !std::isfinite(pendingPrev)
+          || pendingPrev < 0.0f || std::floor(pendingPrev) != pendingPrev))
+  {
+    m_logger.Error("AgentRecordStateTransition: current state has an invalid pending subtasks snapshot.");
+    return action.FinishWithError();
+  }
+
+  float const pendingNow = CountPendingSubtasks(m_context, requestAddr);
+  bool const pendingDecreased = hasPendingSnapshot && pendingNow < pendingPrev;
+
   bool const isReassignmentEdge = fromClassAddr == LifecycleKeynodes::concept_state_execution
                                   && toClassAddr == LifecycleKeynodes::concept_state_assignment;
   bool const isReplanningEdge = toClassAddr == LifecycleKeynodes::concept_state_replanning;
@@ -167,11 +201,12 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
     }
     dRem -= 1.0f;
   }
-  if (isReassignmentEdge || isReplanningEdge)
+  if (isReassignmentEdge || isReplanningEdge || pendingDecreased)
   {
-    // Ресурсный переход завершает текущую серию фазовых переходов:
-    // N_ph восстанавливается к исходному лимиту начала цикла (статья, §3.8 —
-    // ограничение числа ПОДРЯД идущих фазовых переходов).
+    // Ресурсный переход либо строгое убывание n_pend завершают текущую серию
+    // фазовых переходов: N_ph восстанавливается к исходному лимиту начала
+    // цикла (статья, §3.8, Statement 1 — ограничение числа ПОДРЯД идущих
+    // переходов, оставляющих Φ неизменным).
     if (!ReadInitialPhaseBudget(m_context, oldStateAddr, phaseRem) || phaseRem <= 0.0f)
     {
       m_logger.Error("AgentRecordStateTransition: cannot determine initial phase budget of the cycle.");
@@ -194,6 +229,7 @@ ScResult AgentRecordStateTransition::DoProgram(ScAction & action)
   WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_replanning_depth, dRem);
   WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_clarification_rounds, clarificationRem);
   WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_phase_transitions, phaseRem);
+  WriteResource(m_context, newStateAddr, LifecycleKeynodes::nrel_remaining_pending_subtasks, pendingNow);
 
   SetFunctionalRelationTarget(m_context, requestAddr, LifecycleKeynodes::nrel_has_state, newStateAddr);
 

@@ -1663,8 +1663,15 @@ x_assign ──перепланирование, d_max──> x_plan
 `rules/rules_mediation_orchestration.scs`). Заодно исправлен обход
 кортежей разбиений `nrel_subdividing` в `trust_utils::CollectSubclasses`
 и добавлен тест `LoadRealKbTest.LifecycleBridgeConnectsStatesToActionsAndValidRules`
-(197/197 ctest). Далее — шаг 2: обновлённый учёт `n_pend`/`N_ph` в
-`AgentRecordStateTransition` (см. план в §6 протокола).
+(197/197 ctest). **Шаг 2 выполнен 15.12.2026:** в
+`concepts/processing_plan.scs` ратифицировано отношение
+`nrel_remaining_pending_subtasks` (снимок `n_pend(x)` на состоянии);
+`AgentRecordStateTransition` считает незавершённые подзадачи запроса
+(`nrel_decomposed_into` без терминальных `completed`/`failed`/`cancelled`),
+записывает снимок в новое состояние и сбрасывает `N_ph` к исходному лимиту
+цикла при строгом убывании `n_pend` наряду с расходом `b_rem`/`d_rem`
+(201/201 ctest). Далее — шаг 3:
+`AgentMediationLifecycleCoordinator` (см. план в §6 протокола).
 
 ### 7.2. Провенансный агент не разделён на подсистему (было: часть п.6.7)
 

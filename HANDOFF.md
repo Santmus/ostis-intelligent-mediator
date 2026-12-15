@@ -159,6 +159,22 @@ ctest**, sc-builder чист, страж OK (2899 ссылок) + self-test 8/8,
 self-test 8/8, `repo/` не тронут. Дальше — шаг 2 (учёт `n_pend` и сброс
 `N_ph` при строгом убывании Φ в `AgentRecordStateTransition`).
 
+**Обновление 2026-12-15 (шаг 2 оркестратора — учёт `n_pend` и `N_ph`).**
+В `concepts/processing_plan.scs` ратифицировано функциональное отношение
+`nrel_remaining_pending_subtasks` (домен `concept_mediation_state`) —
+снимок `n_pend(x)` на неизменяемом состоянии, поскольку статусы подзадач
+мутируются на месте. `AgentRecordStateTransition` считает подзадачи запроса
+по `nrel_decomposed_into`, не находящиеся в терминальных статусах
+(`completed`/`failed`/`cancelled`), записывает снимок в новое состояние и
+сбрасывает `N_ph` к исходному лимиту цикла при строгом убывании `n_pend`
+(вместе с расходом `b_rem`/`d_rem`). Если у исходного состояния снимка нет,
+переход идёт по прежним правилам. Добавлены 4 теста в
+`tests/test_agent_record_state_transition.cpp` (линейный маршрут при
+`N_ph = 4`, сброс после перепланирования, отказ при неизменном `n_pend`,
+подсчёт только нетерминальных). Проверки: **201/201 ctest**, sc-builder
+чист, страж OK (2913 ссылок) + self-test 8/8, `repo/` не тронут.
+Дальше — шаг 3 (`AgentMediationLifecycleCoordinator`).
+
 **Дата исходного среза:** 2026-09-14 (обновлено 2026-12-15)
 **Репозиторий:** `https://github.com/Santmus/ostis-intelligent-mediator`, ветка `main`
 **Локальный корень:** `/Users/evgeniy_kazacenko/Наука/OSTIS/ostis-intelligent-mediator/` — один git-репозиторий, внутри две основные части:

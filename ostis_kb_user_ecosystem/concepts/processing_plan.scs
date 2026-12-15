@@ -397,6 +397,19 @@ nrel_remaining_phase_transitions
 <- functional_relation;
 => nrel_first_domain: concept_mediation_state;;
 
+// Снимок n_pend(x) на состоянии: позволяет контроллеру обнаружить строгое
+// убывание n_pend (и тем самым Φ) между переходами, поскольку статусы
+// подзадач обновляются на месте (комиссия 15.12.2026, вопрос 4).
+nrel_remaining_pending_subtasks
+<- sc_node_non_role_relation;
+=> nrel_main_idtf:
+    [остаток_незавершённых_подзадач*] (* <- lang_ru;; *);
+    [remaining_pending_subtasks*] (* <- lang_en;; *);
+<- binary_relation;
+<- oriented_relation;
+<- functional_relation;
+=> nrel_first_domain: concept_mediation_state;;
+
 // ---------------------------------------------------------------------
 // Трёхкомпонентный потенциал и условия завершаемости.
 // ---------------------------------------------------------------------

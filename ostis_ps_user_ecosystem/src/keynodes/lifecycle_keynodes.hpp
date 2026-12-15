@@ -19,6 +19,10 @@ public:
       "nrel_remaining_clarification_rounds", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_remaining_phase_transitions{
       "nrel_remaining_phase_transitions", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_remaining_pending_subtasks{
+      "nrel_remaining_pending_subtasks", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_decomposed_into{"nrel_decomposed_into", ScType::ConstNodeNonRole};
+  static inline ScKeynode const nrel_subtask_status{"nrel_subtask_status", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_has_provenance{"nrel_has_provenance", ScType::ConstNodeNonRole};
 
   static inline ScKeynode const rrel_from_state{"rrel_from_state", ScType::ConstNodeRole};
@@ -51,6 +55,13 @@ public:
   static inline ScKeynode const concept_state_clarification{"concept_state_clarification", ScType::NodeConstClass};
   static inline ScKeynode const concept_state_refusal{"concept_state_refusal", ScType::NodeConstClass};
   static inline ScKeynode const concept_state_cancelled{"concept_state_cancelled", ScType::NodeConstClass};
+
+  static inline ScKeynode const concept_subtask_status_completed{
+      "concept_subtask_status_completed", ScType::NodeConstClass};
+  static inline ScKeynode const concept_subtask_status_failed{
+      "concept_subtask_status_failed", ScType::NodeConstClass};
+  static inline ScKeynode const concept_subtask_status_cancelled{
+      "concept_subtask_status_cancelled", ScType::NodeConstClass};
 
   static inline ScKeynode const action_record_state_transition{
       "action_record_state_transition", ScType::NodeConstClass};
