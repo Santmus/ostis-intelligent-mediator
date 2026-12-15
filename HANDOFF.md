@@ -175,6 +175,25 @@ self-test 8/8, `repo/` не тронут. Дальше — шаг 2 (учёт `n
 чист, страж OK (2913 ссылок) + self-test 8/8, `repo/` не тронут.
 Дальше — шаг 3 (`AgentMediationLifecycleCoordinator`).
 
+**Обновление 2026-12-15 (шаг 3 оркестратора — координатор).** Реализован
+35-й агент `AgentMediationLifecycleCoordinator` (`action_advance_lifecycle`,
+§5.29 AGENTS_AUDIT): неблокирующий шаг конвейера с мьютексом на запрос,
+чтением событий из `rule_lifecycle_*` и классов действий из
+`sc_agent_of_* => nrel_sc_agent_action_class`, вызовом суб-агентов без
+ретраев и рекурсии. В KB добавлены параметры `nrel_assignment_threshold`,
+`nrel_coalition_multiplicity`, `nrel_deadline`, `nrel_aggregation_strategy`,
+`nrel_has_integrated_result` и исходы `concept_lifecycle_step_outcome`;
+при отсутствии входа возвращается `WaitingSeam` (дефолты не выдумываются).
+При переходе в `x_refuse` строится `concept_processing_failure` `⟨c, ϱ, a⟩`
+(закрыт А8), в терминале обновляется `t_rel` и агрегированное доверие.
+Попутно исправлены два латентных дефекта: `AgentExecutionMonitor` падал с
+`InvalidParams` при отсутствии события (`FormResult(ScAddr::Empty, …)`), а
+`AgentAggregateResults` не принимал стратегии из кортежа `nrel_subdividing`
+(переведён на `IsClassMember`). Проверки: **211/211 ctest** (включая
+сквозной маршрут до `x_present` на изолированной реальной KB),
+sc-builder чист, страж OK (2930 ссылок) + self-test 8/8, `repo/` не тронут.
+Дальше — шаг 4 (сквозные тесты §7.7 п. 2–10).
+
 **Дата исходного среза:** 2026-09-14 (обновлено 2026-12-15)
 **Репозиторий:** `https://github.com/Santmus/ostis-intelligent-mediator`, ветка `main`
 **Локальный корень:** `/Users/evgeniy_kazacenko/Наука/OSTIS/ostis-intelligent-mediator/` — один git-репозиторий, внутри две основные части:

@@ -1571,6 +1571,34 @@ tab:agents: events → control signals). Агент оценивает стор�
 Проверки: **196/196 ctest**, `sc-builder --clear` чист (97 файлов),
 страж формул OK (2899 sc-ссылок), self-test 8/8, продакшен `repo/` не изменён.
 
+### 5.29. `AgentMediationLifecycleCoordinator` — пошаговый оркестратор жизненного цикла (15.12.2026, шаг 3 §7.1)
+
+Реализован 35-й агент (протокол `agents_vault/Lifecycle Orchestrator
+Commission 15.12.2026.md`, шаг 3): действие `action_advance_lifecycle`
+выполняет один неблокирующий шаг конвейера по таблице §2 протокола,
+сериализуя вызовы по запросу и читая топологию/события/классы действий из
+KB-моста. Добавлены отношения параметров `nrel_assignment_threshold`,
+`nrel_coalition_multiplicity`, `nrel_deadline`, `nrel_aggregation_strategy`,
+`nrel_has_integrated_result`, исходы шага `concept_lifecycle_step_outcome`
+и структурированный отказ `concept_processing_failure` (закрыт А8).
+Сквозные тесты на реальной KB вскрыли и устранили два латентных дефекта:
+- **`AgentExecutionMonitor`:** при отсутствии события вызывал
+  `action.FormResult(ScAddr::Empty, valueLink)`, что бросает
+  `InvalidParams` в `ScSet::Append` sc-machine 0.10.5; прежний тест
+  проверял только запись индикатора, не `IsFinishedSuccessfully()`.
+  Теперь без события возвращается только индикаторная ссылка, а
+  `RunMonitor` в тесте проверяет успешное завершение.
+- **`AgentAggregateResults`:** проверял принадлежность стратегии прямой
+  дугой `concept_decision_aggregation_strategy -> strategy`, тогда как в
+  KB все 10 стратегий входят через кортеж `nrel_subdividing`
+  (`concepts/decisions.scs`). Переведён на `trust_utils::IsClassMember`
+  (тот же класс дефекта, что Д5 в §5.28), добавлен тест
+  `AcceptsStrategyFromKbSubdivisionTuple`.
+
+Проверки: **211/211 ctest**, `sc-builder --clear` чист, страж формул OK
+(2930 sc-ссылок), self-test 8/8, продакшен `repo/` не изменён.
+Карточка: `agents_vault/AgentMediationLifecycleCoordinator.md`.
+
 ## 6. Сильные стороны реализации
 
 Раздел не менялся — актуален для всех агентов независимо от статуса выше.
@@ -1670,8 +1698,15 @@ x_assign ──перепланирование, d_max──> x_plan
 (`nrel_decomposed_into` без терминальных `completed`/`failed`/`cancelled`),
 записывает снимок в новое состояние и сбрасывает `N_ph` к исходному лимиту
 цикла при строгом убывании `n_pend` наряду с расходом `b_rem`/`d_rem`
-(201/201 ctest). Далее — шаг 3:
-`AgentMediationLifecycleCoordinator` (см. план в §6 протокола).
+(201/201 ctest). **Шаг 3 выполнен 15.12.2026:** добавлен
+`AgentMediationLifecycleCoordinator` (§5.29) с сериализацией по запросу,
+резолвом суб-агентов и событий через KB-мост, явными исходами
+`Transitioned`/`WaitingExternal`/`WaitingSeam`/`Terminal`/`Refused`,
+структурированным отказом `⟨c, ϱ, a⟩` (А8) и посттерминальным обновлением
+доверия. Попутно исправлены латентные дефекты `AgentExecutionMonitor` и
+`AgentAggregateResults` (§5.29). Сквозной маршрут до `x_present`
+подтверждён на реальной KB (211/211 ctest). Далее — шаг 4: расширение
+сквозных тестов §7.7 п. 2–10.
 
 ### 7.2. Провенансный агент не разделён на подсистему (было: часть п.6.7)
 

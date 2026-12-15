@@ -51,10 +51,26 @@
 #include <sc-memory/sc_agent_context.hpp>
 #include <sc-memory/sc_memory.hpp>
 
+#include "agent/agent_aggregate_results.hpp"
+#include "agent/agent_aggregate_trust.hpp"
+#include "agent/agent_allocate_subtasks.hpp"
+#include "agent/agent_check_acyclicity.hpp"
 #include "agent/agent_compute_sim_type.hpp"
+#include "agent/agent_dispatch_ready_subtask.hpp"
+#include "agent/agent_execution_monitor.hpp"
+#include "agent/agent_handle_no_admissible_assignment.hpp"
+#include "agent/agent_mediation_lifecycle_coordinator.hpp"
+#include "agent/agent_publish_result.hpp"
+#include "agent/agent_reassign_subtask.hpp"
+#include "agent/agent_record_state_transition.hpp"
+#include "agent/agent_register_partial_result.hpp"
+#include "agent/agent_resolve_by_trust_weighted.hpp"
+#include "agent/agent_update_trust_reliability.hpp"
+#include "agent/agent_validate_integration.hpp"
 #include "common/float_link_io.hpp"
 #include "common/relation_io.hpp"
 #include "kb_test_repo_config.hpp"
+#include "keynodes/allocation_keynodes.hpp"
 #include "keynodes/similarity_keynodes.hpp"
 
 namespace
@@ -258,5 +274,165 @@ TEST_F(LoadRealKbTest, LifecycleBridgeConnectsStatesToActionsAndValidRules)
         << "orchestration rule declares an edge missing from nrel_transitions_to";
   }
   EXPECT_GE(transitionRulesChecked, 20u);
+#endif
+}
+
+TEST_F(LoadRealKbTest, CoordinatorUsesRealKbBridgeToAdvanceLifecycle)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  ScAgentContext ctx;
+  ctx.SubscribeAgent<AgentMediationLifecycleCoordinator>();
+  ctx.SubscribeAgent<AgentRecordStateTransition>();
+  ctx.SubscribeAgent<AgentCheckAcyclicity>();
+  ctx.SubscribeAgent<AgentAllocateSubtasks>();
+  ctx.SubscribeAgent<AgentDispatchReadySubtask>();
+  ctx.SubscribeAgent<AgentHandleNoAdmissibleAssignment>();
+  ctx.SubscribeAgent<AgentExecutionMonitor>();
+  ctx.SubscribeAgent<AgentReassignSubtask>();
+  ctx.SubscribeAgent<AgentAggregateResults>();
+  ctx.SubscribeAgent<AgentResolveByTrustWeighted>();
+  ctx.SubscribeAgent<AgentValidateIntegration>();
+  ctx.SubscribeAgent<AgentPublishResult>();
+  ctx.SubscribeAgent<AgentUpdateTrustReliability>();
+  ctx.SubscribeAgent<AgentAggregateTrust>();
+  ctx.SubscribeAgent<AgentRegisterPartialResult>();
+
+  auto find = [&](char const * id) -> ScAddr { return ctx.SearchElementBySystemIdentifier(id); };
+  auto link = [&](ScAddr const & src, ScAddr const & dst, char const * relId)
+  {
+    ScAddr const arc = ctx.GenerateConnector(ScType::ConstCommonArc, src, dst);
+    ctx.GenerateConnector(ScType::ConstPermPosArc, find(relId), arc);
+  };
+  auto role = [&](ScAddr const & src, ScAddr const & dst, char const * roleId)
+  {
+    ScAddr const arc = ctx.GenerateConnector(ScType::ConstPermPosArc, src, dst);
+    ctx.GenerateConnector(ScType::ConstPermPosArc, find(roleId), arc);
+  };
+  auto targetOf = [&](ScAddr const & src, char const * relId) -> ScAddr
+  {
+    ScIterator5Ptr const it5 =
+        ctx.CreateIterator5(src, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, find(relId));
+    return it5->Next() ? it5->Get(2) : ScAddr::Empty;
+  };
+  auto makeLink = [&](char const * content) -> ScAddr
+  {
+    ScAddr const linkAddr = ctx.GenerateLink(ScType::ConstNodeLink);
+    ctx.SetLinkContent(linkAddr, content);
+    return linkAddr;
+  };
+  auto advance = [&](ScAddr const & request, ScAddr const & context, ScAddr const & mediator, ScAddr const & pv,
+                     ScAddr const & now, float & outIndicator) -> bool
+  {
+    ScAddr const resultNode = ctx.GenerateNode(ScType::ConstNode);
+    ScAction action = ctx.GenerateAction(find("action_advance_lifecycle"));
+    action.SetArguments(request, context, mediator, pv, now, resultNode);
+    if (!action.InitiateAndWait(10000) || !action.IsFinishedSuccessfully())
+      return false;
+    ScIterator3Ptr const it3 = ctx.CreateIterator3(resultNode, ScType::ConstPermPosArc, ScType::ConstNodeLink);
+    return it3->Next() && trust_utils::ReadFloatLinkContent(ctx, it3->Get(2), outIndicator);
+  };
+
+  ScAddr const user = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_user"), user);
+  ScAddr const mediator = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_intelligent_mediator"), mediator);
+  ScAddr const contextAddr = ctx.GenerateNode(ScType::ConstNode);
+  for (char const * r : {"rrel_goal_context", "rrel_history_context", "rrel_system_context", "rrel_domain_context",
+                         "rrel_user_situation_context"})
+    role(contextAddr, ctx.GenerateNode(ScType::ConstNode), r);
+  ScAddr const nowLink = makeLink("100");
+  ScAddr const planVersion = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_plan_version"), planVersion);
+
+  ScAddr const system = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_intelligent_system"), system);
+
+  // 1. Неоднозначный валидный запрос: x_0 -> x_clar по rule_lifecycle_accept_ambiguous из KB.
+  ScAddr const ambiguousReq = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_valid_user_request"), ambiguousReq);
+  link(user, ambiguousReq, "nrel_formulates");
+  ScAddr const ambState = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_state_accepted"), ambState);
+  link(ambState, makeLink("2"), "nrel_remaining_reassignment_budget");
+  link(ambState, makeLink("1"), "nrel_remaining_replanning_depth");
+  link(ambState, makeLink("2"), "nrel_remaining_clarification_rounds");
+  link(ambState, makeLink("4"), "nrel_remaining_phase_transitions");
+  link(ambiguousReq, ambState, "nrel_has_state");
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(advance(ambiguousReq, contextAddr, mediator, planVersion, nowLink, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(ctx.CheckConnector(find("concept_state_clarification"), targetOf(ambiguousReq, "nrel_has_state"), ScType::ConstPermPosArc));
+
+  // 2. Полный маршрут: x_plan -> x_assign -> x_exec -> x_aggregate -> x_verify -> x_present.
+  ScAddr const request = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_valid_user_request"), request);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_resolved_user_request"), request);
+  link(user, request, "nrel_formulates");
+  link(request, makeLink("0.5"), "nrel_assignment_threshold");
+  link(request, makeLink("1"), "nrel_coalition_multiplicity");
+  link(request, find("concept_strategy_trust_weighted"), "nrel_aggregation_strategy");
+
+  ScAddr const subtask = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_subtask"), subtask);
+  link(request, subtask, "nrel_decomposed_into");
+  link(subtask, find("concept_subtask_status_proposed"), "nrel_subtask_status");
+  link(subtask, makeLink("0.5"), "nrel_assignment_threshold");
+  link(subtask, makeLink("1"), "nrel_coalition_multiplicity");
+
+  // Допустимый исполнитель (реестр, политика, профиль, контракт, оценка match).
+  ScAddr const entry = ctx.GenerateNode(ScType::ConstNode);
+  link(entry, system, "nrel_entry_participant");
+  link(entry, find("concept_registry_status_active"), "nrel_entry_status");
+  ScAddr const policy = ctx.GenerateNode(ScType::ConstNode);
+  link(entry, policy, "nrel_entry_policy");
+  link(policy, system, "nrel_permits");
+  ScAddr const profile = ctx.GenerateNode(ScType::ConstNode);
+  link(system, profile, "nrel_has_capability_profile");
+  ScAddr const view = ctx.GenerateNode(ScType::ConstNode);
+  link(view, contextAddr, "nrel_context_view_of");
+  link(view, system, "nrel_context_view_for_executor");
+  ScAddr const contract = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_semantic_contract"), contract);
+  link(contract, subtask, "nrel_contract_for_subtask");
+  link(contract, system, "nrel_contract_for_executor");
+  link(contract, view, "nrel_contract_context_view");
+  link(contract, policy, "nrel_contract_access_policy");
+  ScAddr const assessment = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_match_assessment"), assessment);
+  role(assessment, subtask, "rrel_subtask");
+  role(assessment, system, "rrel_assignee");
+  role(assessment, contextAddr, "rrel_context");
+  link(assessment, makeLink("0.9"), "nrel_match_value");
+
+  ScAddr const planState = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, find("concept_state_planning"), planState);
+  link(planState, makeLink("2"), "nrel_remaining_reassignment_budget");
+  link(planState, makeLink("1"), "nrel_remaining_replanning_depth");
+  link(planState, makeLink("2"), "nrel_remaining_clarification_rounds");
+  link(planState, makeLink("4"), "nrel_remaining_phase_transitions");
+  link(request, planState, "nrel_has_state");
+
+  ASSERT_TRUE(advance(request, contextAddr, mediator, planVersion, nowLink, indicator));  // -> x_assign
+  ASSERT_TRUE(advance(request, contextAddr, mediator, planVersion, nowLink, indicator));  // -> x_exec
+  EXPECT_TRUE(ctx.CheckConnector(find("concept_state_execution"), targetOf(request, "nrel_has_state"), ScType::ConstPermPosArc));
+
+  ScAddr const partialResult = ctx.GenerateNode(ScType::ConstNode);
+  ScAction regAction = ctx.GenerateAction(find("action_register_partial_result"));
+  regAction.SetArguments(system, partialResult, subtask, contextAddr);
+  ASSERT_TRUE(regAction.InitiateAndWait(5000));
+  ASSERT_TRUE(regAction.IsFinishedSuccessfully());
+
+  ASSERT_TRUE(advance(request, contextAddr, mediator, planVersion, nowLink, indicator));  // -> x_aggregate
+  ASSERT_TRUE(advance(request, contextAddr, mediator, planVersion, nowLink, indicator));  // -> x_verify
+  ScAddr const ir = targetOf(request, "nrel_has_integrated_result");
+  ASSERT_TRUE(ctx.IsElement(ir));
+  link(ir, ctx.GenerateNode(ScType::ConstNode), "nrel_explained_by");
+
+  ASSERT_TRUE(advance(request, contextAddr, mediator, planVersion, nowLink, indicator));  // -> x_present
+  EXPECT_TRUE(ctx.CheckConnector(find("concept_state_presentation"), targetOf(request, "nrel_has_state"), ScType::ConstPermPosArc));
+  EXPECT_EQ(targetOf(ir, "nrel_delivered_to"), user);
 #endif
 }

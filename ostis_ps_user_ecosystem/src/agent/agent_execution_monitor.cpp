@@ -121,16 +121,18 @@ ScResult AgentExecutionMonitor::DoProgram(ScAction & action)
   }
   WriteFloatLinkContent(m_context, valueLinkAddr, eventClassAddr.IsValid() ? 1.0f : 0.0f);
 
-  ScAddr eventAddr;
   if (eventClassAddr.IsValid())
   {
-    eventAddr = m_context.GenerateNode(ScType::ConstNode);
+    ScAddr const eventAddr = m_context.GenerateNode(ScType::ConstNode);
     m_context.GenerateConnector(ScType::ConstPermPosArc, LifecycleKeynodes::concept_transition_event, eventAddr);
     m_context.GenerateConnector(ScType::ConstPermPosArc, eventClassAddr, eventAddr);
     m_context.GenerateConnector(ScType::ConstPermPosArc, resultLevelAddr, eventAddr);
+    action.FormResult(eventAddr, valueLinkAddr);
   }
-
-  action.FormResult(eventAddr, valueLinkAddr);
+  else
+  {
+    action.FormResult(valueLinkAddr);
+  }
   m_logger.Debug("AgentExecutionMonitor: timeout = ", timedOut, ", working = ", working);
   return action.FinishSuccessfully();
 }

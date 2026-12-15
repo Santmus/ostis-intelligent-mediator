@@ -35,6 +35,56 @@ action_record_state_transition
     [действие: зафиксировать переход состояния] (* <- lang_ru;; *);
     [action: record state transition] (* <- lang_en;; *);;
 
+// Неблокирующий пошаговый координатор жизненного цикла
+// AgentMediationLifecycleCoordinator (комиссия 15.12.2026, шаг 3).
+// Аргументы action_advance_lifecycle:
+//   1) request -- запрос с текущим nrel_has_state;
+//   2) context -- контекст взаимодействия C;
+//   3) actor -- инициатор перехода (concept_intelligent_mediator);
+//   4) plan_version -- действовавшая (или новая для x_replan) версия плана;
+//   5) now -- текущее время (число или ISO-8601 UTC);
+//   6) result_level -- узел для отчёта о шаге (индикатор 1.0/0.0 и
+//      nrel_step_outcome -> concept_lifecycle_step_outcome).
+// Один вызов выполняет не более одного перехода через
+// AgentRecordStateTransition, без ретраев и рекурсивного самовызова.
+
+action_advance_lifecycle
+<- sc_node_class;
+=> nrel_main_idtf:
+    [действие: выполнить шаг жизненного цикла] (* <- lang_ru;; *);
+    [action: advance lifecycle] (* <- lang_en;; *);;
+
+concept_lifecycle_step_outcome
+<- sc_node_class;
+=> nrel_main_idtf:
+    [исход шага координатора жизненного цикла] (* <- lang_ru;; *);
+    [lifecycle step outcome] (* <- lang_en;; *);;
+
+concept_lifecycle_step_outcome <= nrel_subdividing: ...
+(*
+    -> concept_step_transitioned;
+       concept_step_waiting_external;
+       concept_step_waiting_seam;
+       concept_step_terminal;
+       concept_step_refused;;
+*);;
+
+concept_step_transitioned <- concept_lifecycle_step_outcome;;
+concept_step_waiting_external <- concept_lifecycle_step_outcome;;
+concept_step_waiting_seam <- concept_lifecycle_step_outcome;;
+concept_step_terminal <- concept_lifecycle_step_outcome;;
+concept_step_refused <- concept_lifecycle_step_outcome;;
+
+nrel_step_outcome
+<- sc_node_non_role_relation;
+=> nrel_main_idtf:
+    [исход_шага*] (* <- lang_ru;; *);
+    [step_outcome*] (* <- lang_en;; *);
+<- binary_relation;
+<- oriented_relation;
+<- functional_relation;
+=> nrel_second_domain: concept_lifecycle_step_outcome;;
+
 // ---------------------------------------------------------------------
 // Декларативные правила переходов жизненного цикла (комиссия 15.12.2026,
 // Lifecycle Orchestrator Commission, шаг 1).

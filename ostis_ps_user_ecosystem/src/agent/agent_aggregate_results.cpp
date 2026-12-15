@@ -8,6 +8,7 @@
 #include "common/relation_io.hpp"
 #include "keynodes/integration_keynodes.hpp"
 
+using trust_utils::IsClassMember;
 using trust_utils::LinkByRelation;
 using trust_utils::WriteFloatLinkContent;
 
@@ -26,8 +27,9 @@ ScResult AgentAggregateResults::DoProgram(ScAction & action)
     return action.FinishWithError();
   }
 
-  if (!m_context.CheckConnector(
-          IntegrationKeynodes::concept_decision_aggregation_strategy, strategyAddr, ScType::ConstPermPosArc))
+  // В реальной KB стратегии входят в concept_decision_aggregation_strategy
+  // через кортеж разбиения nrel_subdividing (concepts/decisions.scs).
+  if (!IsClassMember(m_context, strategyAddr, IntegrationKeynodes::concept_decision_aggregation_strategy))
   {
     m_logger.Error("AgentAggregateResults: strategy argument is not a decision aggregation strategy.");
     return action.FinishWithError();

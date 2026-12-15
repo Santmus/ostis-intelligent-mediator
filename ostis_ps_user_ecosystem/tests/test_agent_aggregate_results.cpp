@@ -102,6 +102,22 @@ TEST_F(AgentAggregateResultsTest, IntegratesGroupMembersIntoNewIntegratedResult)
   m_ctx->UnsubscribeAgent<AgentAggregateResults>();
 }
 
+TEST_F(AgentAggregateResultsTest, AcceptsStrategyFromKbSubdivisionTuple)
+{
+  m_ctx->SubscribeAgent<AgentAggregateResults>();
+  ScAddr const strategyAddr = m_ctx->GenerateNode(ScType::NodeConstClass);
+  ScAddr const tupleAddr = m_ctx->GenerateNode(ScType::ConstNodeStructure);
+  LinkByRelation(
+      *m_ctx, tupleAddr, IntegrationKeynodes::concept_decision_aggregation_strategy,
+      IntegrationKeynodes::nrel_subdividing);
+  m_ctx->GenerateConnector(ScType::ConstPermPosArc, tupleAddr, strategyAddr);
+
+  ScAddr const resultLevelAddr =
+      RunAggregation(*m_ctx, MakePartialResultsGroup(*m_ctx, 2), strategyAddr, m_ctx->GenerateNode(ScType::ConstNode));
+  EXPECT_NEAR(ReadIndicator(*m_ctx, resultLevelAddr), 1.0f, 0.0001f);
+  m_ctx->UnsubscribeAgent<AgentAggregateResults>();
+}
+
 TEST_F(AgentAggregateResultsTest, FailsWhenStrategyIsNotAnAggregationStrategy)
 {
   m_ctx->SubscribeAgent<AgentAggregateResults>();

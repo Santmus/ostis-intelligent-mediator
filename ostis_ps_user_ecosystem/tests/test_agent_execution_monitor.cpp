@@ -66,6 +66,7 @@ ScAddr RunMonitor(
   ScAction action = ctx.GenerateAction(LifecycleKeynodes::action_monitor_request_resources);
   action.SetArguments(requestAddr, deadlineAddr, nowAddr, resultLevelAddr);
   EXPECT_TRUE(action.InitiateAndWait(2000));
+  EXPECT_TRUE(action.IsFinishedSuccessfully());
   return resultLevelAddr;
 }
 

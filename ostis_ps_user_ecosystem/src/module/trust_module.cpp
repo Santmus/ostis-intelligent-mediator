@@ -34,6 +34,7 @@
 #include "agent/agent_reassign_subtask.hpp"
 #include "agent/agent_escalate_to_human.hpp"
 #include "agent/agent_execution_monitor.hpp"
+#include "agent/agent_mediation_lifecycle_coordinator.hpp"
 
 // AgentComputePiMetric/AgentValidateProvenanceChain/AgentRecordProvEntity/
 // AgentRecordProvActivity/AgentLinkExplanationToProvenance (провенанс),
@@ -90,4 +91,5 @@ SC_MODULE_REGISTER(TrustModule)
     ->Agent<AgentPublishResult>()
     ->Agent<AgentReassignSubtask>()
     ->Agent<AgentEscalateToHuman>()
-    ->Agent<AgentExecutionMonitor>();
+    ->Agent<AgentExecutionMonitor>()
+    ->Agent<AgentMediationLifecycleCoordinator>();

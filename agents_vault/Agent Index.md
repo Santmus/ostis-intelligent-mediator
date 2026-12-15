@@ -6,7 +6,7 @@ tags: [moc, trust-agents, provenance-agents]
 # Ontological descriptions of ostis_ps_user_ecosystem agents
 
 The `TrustModule` module ([[ostis_ps_user_ecosystem]]) contains
-thirty-four sc-agents: five implement the rules for updating the trust
+thirty-five sc-agents: five implement the rules for updating the trust
 vector π_tr, one — the computable part of provenance completeness
 metrics, one — detection of anomalous request frequency, one —
 resolution of result conflicts by weighted trust, three — the full life
@@ -41,7 +41,9 @@ conjuncts ([[AgentReassignSubtask]]), and one escalates a conflict to a
 user or domain expert without closing the conflict before the human
 answers ([[AgentEscalateToHuman]]), and one evaluates timeout/budget/depth
 guards and emits the transition event for the recorder
-([[AgentExecutionMonitor]]).
+([[AgentExecutionMonitor]]). The thirty-fifth is the non-blocking,
+single-step lifecycle orchestrator
+([[AgentMediationLifecycleCoordinator]], AGENTS_AUDIT.md §5.29).
 Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 `ostis_kb_user_ecosystem/rules/`.
 
@@ -83,6 +85,7 @@ Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 | [[AgentEvaluateContextAwareLayout]] | `action_evaluate_context_aware_layout` | indicator (decision) + strategy marker | two-flag OR gate over two new ontology flags |
 | [[AgentLinkExplanationToProvenance]] | `action_link_explanation_to_provenance` | `nrel_prov_was_derived_from`/`nrel_prov_used`/`nrel_prov_was_attributed_to` | role-to-relation wiring |
 | [[AgentRecordStateTransition]] | `action_record_state_transition` | `nrel_has_state` + `concept_state_transition` + `AuditRecord`/`ProvenanceRecord` | admissibility + resource gate, mechanical bundle construction |
+| [[AgentMediationLifecycleCoordinator]] | `action_advance_lifecycle` | single-step orchestration via KB bridge + `⊥ = ⟨c, ϱ, a⟩` | per-request mutex, explicit step outcomes, post-terminal trust |
 
 ## How to read these notes
 

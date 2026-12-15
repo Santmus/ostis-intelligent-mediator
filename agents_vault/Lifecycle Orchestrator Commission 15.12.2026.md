@@ -197,15 +197,36 @@ Statement 1), гл. 2 (`part2.tex`), KB (`ostis_kb_user_ecosystem`),
      отказ при `N_ph = 0` и неизменном `n_pend`; подсчёт только нетерминальных
      подзадач. Проверки: **201/201 ctest**, `sc-builder --clear` чист,
      страж OK (2913 sc-ссылок), self-test 8/8, `repo/` не изменён.
-3. **`AgentMediationLifecycleCoordinator`** (`action_advance_lifecycle`):
-   - сериализация шагов по `requestAddr` (мьютекс на запрос в модуле);
-   - один детерминированный шаг по таблице §2 без ретраев в том же такте;
-   - явные исходы шага: переход выполнен, `WaitingExternal` (подзадачи в
-     `in_progress`, дедлайн не истёк), `WaitingSeam` (не хватает входа
-     внешнего шва), терминальный исход;
-   - структурированный отказ `concept_processing_failure` с кодом `c`
-     (включая `Temporarily_Unavailable`), рекомендацией `ϱ` и записью
-     аудита `a` (закрытие пункта А8);
-   - посттерминальное обновление доверия исполнителей по наблюдаемым исходам.
+3. **`AgentMediationLifecycleCoordinator` — ВЫПОЛНЕН 15.12.2026:**
+   - В KB ратифицированы отношения параметров `nrel_assignment_threshold`,
+     `nrel_coalition_multiplicity` (`relations_task.scs`), `nrel_deadline`,
+     `nrel_aggregation_strategy`, `nrel_has_integrated_result`
+     (`relations_execution.scs`); объявлены `action_advance_lifecycle`,
+     исходы шага `concept_lifecycle_step_outcome` и платформенная
+     спецификация `sc_agent_of_mediation_lifecycle_coordinator`.
+   - Сериализация шагов по `requestAddr` (мьютекс на запрос в модуле);
+     один детерминированный шаг по таблице §2 без ретраев и рекурсивного
+     самовызова. Классы действий суб-агентов резолвятся через мост
+     `sc_agent_of_* => nrel_sc_agent_action_class`, события переходов — из
+     `rule_lifecycle_*`; единственный писатель переходов и ресурсов —
+     `AgentRecordStateTransition`.
+   - Явные исходы шага: `concept_step_transitioned`, `WaitingExternal`,
+     `WaitingSeam` (при отсутствии параметров/входа шва дефолты не
+     подставляются), `concept_step_terminal`, `concept_step_refused`.
+   - При отказе в `x_refuse` строится `concept_processing_failure`
+     (`nrel_resulted_in_failure`, `nrel_failure_cause` включая
+     `Temporarily_Unavailable` и `Timeout`, `nrel_recovery_recommendation`,
+     `nrel_failure_audit_record` — закрыт пункт А8). После входа в терминал
+     выполняется обновление `t_rel` и агрегированного доверия исполнителей
+     по наблюдаемым исходам.
+   - Попутно исправлены два латентных дефекта, вскрытых сквозными тестами:
+     `AgentExecutionMonitor` вызывал `FormResult(ScAddr::Empty, …)` при
+     отсутствии события (исключение `InvalidParams`), а
+     `AgentAggregateResults` требовал прямую дугу стратегии вместо
+     `IsClassMember` по кортежу `nrel_subdividing` (как в Д5 ревизии).
+   - Проверки: **211/211 ctest** (8 юнит-тестов координатора + сквозной
+     маршрут `LoadRealKbTest.CoordinatorUsesRealKbBridgeToAdvanceLifecycle`
+     на реальной KB), `sc-builder --clear` чист, страж OK (2930 sc-ссылок),
+     self-test 8/8, `repo/` не изменён.
 4. **Сквозные тесты §7.7 п. 2–10** на изолированной сборке реальной KB с
    явно размеченными швами NLP/декомпозера.

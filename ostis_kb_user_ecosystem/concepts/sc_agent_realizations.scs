@@ -43,6 +43,7 @@ section_concept_sc_agents
 <- rrel_key_sc_element: sc_agent_of_exclude_from_coalition;
 <- rrel_key_sc_element: sc_agent_of_handle_no_admissible_assignment;
 <- rrel_key_sc_element: sc_agent_of_link_explanation_to_provenance;
+<- rrel_key_sc_element: sc_agent_of_mediation_lifecycle_coordinator;
 <- rrel_key_sc_element: sc_agent_of_propagate_to_dependent;
 <- rrel_key_sc_element: sc_agent_of_reassign_on_resource_exhaustion;
 <- rrel_key_sc_element: sc_agent_of_record_prov_activity;
@@ -1734,6 +1735,61 @@ sc_agent_of_execution_monitor
 *];;
 
 
+sc_agent_of_mediation_lifecycle_coordinator
+=> nrel_main_idtf:
+	[Пошаговый координатор жизненного цикла запроса] (* <- lang_ru;; *);
+<- abstract_sc_agent;
+=> nrel_sc_agent_action_class: action_advance_lifecycle;
+=> nrel_primary_initiation_condition: (sc_event_after_generate_outgoing_arc => action_initiated);
+=> nrel_initiation_condition_and_result: (..sc_agent_of_mediation_lifecycle_coordinator_condition => ..sc_agent_of_mediation_lifecycle_coordinator_result);
+<= nrel_sc_agent_key_sc_elements:
+	{
+		action_initiated;
+		action;
+		action_advance_lifecycle
+	};
+
+=> nrel_inclusion:
+	.c_realization_of_agent_of_mediation_lifecycle_coordinator
+	(*
+		<- platform_dependent_abstract_sc_agent;;
+		<= nrel_sc_agent_program:
+		{
+			[path=src/agent/agent_mediation_lifecycle_coordinator.hpp; syntax=cpp];
+			[path=src/agent/agent_mediation_lifecycle_coordinator.cpp; syntax=cpp]
+		};;
+
+		-> sc_agent_of_mediation_lifecycle_coordinator_active_c (* <- active_sc_agent;; *);;
+	*);;
+
+..sc_agent_of_mediation_lifecycle_coordinator_condition
+= [*
+	action_advance_lifecycle _-> .._action;;
+	action_initiated _-> .._action;;
+	action _-> .._action;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+	.._action _-> rrel_5:: .._parameter_5;;
+	.._action _-> rrel_6:: .._parameter_6;;
+*];;
+
+..sc_agent_of_mediation_lifecycle_coordinator_result
+= [*
+	action_advance_lifecycle _-> .._action;;
+	action_finished _-> .._action;;
+	action _-> .._action;;
+	.._action _=> nrel_result:: .._answer;;
+	.._action _-> rrel_1:: .._parameter_1;;
+	.._action _-> rrel_2:: .._parameter_2;;
+	.._action _-> rrel_3:: .._parameter_3;;
+	.._action _-> rrel_4:: .._parameter_4;;
+	.._action _-> rrel_5:: .._parameter_5;;
+	.._action _-> rrel_6:: .._parameter_6;;
+*];;
+
+
 // ---------------------------------------------------------------------
 // Онтологический мост жизненного цикла (комиссия 15.12.2026, шаг 1):
 //   состояние --nrel_activates_process--> concept_process_*
@@ -1779,6 +1835,7 @@ agent_coalition_reconfigurator => nrel_agent_realization: sc_agent_of_exclude_fr
 
 agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_execution_monitor;;
 agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_record_state_transition;;
+agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_mediation_lifecycle_coordinator;;
 agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_detect_anomalous_request_rate;;
 agent_lifecycle_monitor => nrel_agent_realization: sc_agent_of_validate_right_to_explanation;;
 
