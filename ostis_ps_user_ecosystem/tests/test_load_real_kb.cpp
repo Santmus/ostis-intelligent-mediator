@@ -436,3 +436,347 @@ TEST_F(LoadRealKbTest, CoordinatorUsesRealKbBridgeToAdvanceLifecycle)
   EXPECT_EQ(targetOf(ir, "nrel_delivered_to"), user);
 #endif
 }
+
+namespace
+{
+// Общий каркас сквозных сценариев §7.7 на реальной KB: подписка всех
+// агентов конвейера и хелперы построения экземпляров поверх онтологии
+// (test repo -- одноразовая копия, мутировать безопасно).
+class RealKbLifecycleHarness
+{
+public:
+  RealKbLifecycleHarness()
+  {
+    m_ctx.SubscribeAgent<AgentMediationLifecycleCoordinator>();
+    m_ctx.SubscribeAgent<AgentRecordStateTransition>();
+    m_ctx.SubscribeAgent<AgentCheckAcyclicity>();
+    m_ctx.SubscribeAgent<AgentAllocateSubtasks>();
+    m_ctx.SubscribeAgent<AgentDispatchReadySubtask>();
+    m_ctx.SubscribeAgent<AgentHandleNoAdmissibleAssignment>();
+    m_ctx.SubscribeAgent<AgentExecutionMonitor>();
+    m_ctx.SubscribeAgent<AgentReassignSubtask>();
+    m_ctx.SubscribeAgent<AgentAggregateResults>();
+    m_ctx.SubscribeAgent<AgentResolveByTrustWeighted>();
+    m_ctx.SubscribeAgent<AgentValidateIntegration>();
+    m_ctx.SubscribeAgent<AgentPublishResult>();
+    m_ctx.SubscribeAgent<AgentUpdateTrustReliability>();
+    m_ctx.SubscribeAgent<AgentAggregateTrust>();
+    m_ctx.SubscribeAgent<AgentRegisterPartialResult>();
+  }
+
+  ScAddr Find(char const * id) { return m_ctx.SearchElementBySystemIdentifier(id); }
+
+  void Link(ScAddr const & src, ScAddr const & dst, char const * relId)
+  {
+    ScAddr const arc = m_ctx.GenerateConnector(ScType::ConstCommonArc, src, dst);
+    m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find(relId), arc);
+  }
+
+  ScAddr Target(ScAddr const & src, char const * relId)
+  {
+    ScIterator5Ptr const it5 =
+        m_ctx.CreateIterator5(src, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc, Find(relId));
+    return it5->Next() ? it5->Get(2) : ScAddr::Empty;
+  }
+
+  ScAddr MakeLink(char const * content)
+  {
+    ScAddr const linkAddr = m_ctx.GenerateLink(ScType::ConstNodeLink);
+    m_ctx.SetLinkContent(linkAddr, content);
+    return linkAddr;
+  }
+
+  ScAddr MakeUser()
+  {
+    ScAddr const user = m_ctx.GenerateNode(ScType::ConstNode);
+    m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find("concept_user"), user);
+    return user;
+  }
+
+  ScAddr MakeMediator()
+  {
+    ScAddr const mediator = m_ctx.GenerateNode(ScType::ConstNode);
+    m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find("concept_intelligent_mediator"), mediator);
+    return mediator;
+  }
+
+  ScAddr MakeContext()
+  {
+    ScAddr const contextAddr = m_ctx.GenerateNode(ScType::ConstNode);
+    for (char const * r : {"rrel_goal_context", "rrel_history_context", "rrel_system_context", "rrel_domain_context",
+                           "rrel_user_situation_context"})
+    {
+      ScAddr const arc = m_ctx.GenerateConnector(ScType::ConstPermPosArc, contextAddr, m_ctx.GenerateNode(ScType::ConstNode));
+      m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find(r), arc);
+    }
+    return contextAddr;
+  }
+
+  // Валидный разрешённый запрос в состоянии stateClass с ресурсной
+  // бухгалтерией (b_q, d_max, n_clar, N_ph).
+  ScAddr MakeRequestInState(
+      ScAddr const & user,
+      char const * stateClass,
+      char const * b,
+      char const * d,
+      char const * clar,
+      char const * nph,
+      bool formulates = true)
+  {
+    ScAddr const request = m_ctx.GenerateNode(ScType::ConstNode);
+    m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find("concept_valid_user_request"), request);
+    m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find("concept_resolved_user_request"), request);
+    if (formulates)
+      Link(user, request, "nrel_formulates");
+    ScAddr const state = m_ctx.GenerateNode(ScType::ConstNode);
+    m_ctx.GenerateConnector(ScType::ConstPermPosArc, Find(stateClass), state);
+    Link(state, MakeLink(b), "nrel_remaining_reassignment_budget");
+    Link(state, MakeLink(d), "nrel_remaining_replanning_depth");
+    Link(state, MakeLink(clar), "nrel_remaining_clarification_rounds");
+    Link(state, MakeLink(nph), "nrel_remaining_phase_transitions");
+    Link(request, state, "nrel_has_state");
+    return request;
+  }
+
+  bool Advance(ScAddr const & request, ScAddr const & contextAddr, ScAddr const & mediator, float & outIndicator)
+  {
+    ScAddr const resultNode = m_ctx.GenerateNode(ScType::ConstNode);
+    ScAddr const planVersion = m_ctx.GenerateNode(ScType::ConstNode);
+    ScAction action = m_ctx.GenerateAction(Find("action_advance_lifecycle"));
+    action.SetArguments(request, contextAddr, mediator, planVersion, MakeLink("100"), resultNode);
+    if (!action.InitiateAndWait(10000) || !action.IsFinishedSuccessfully())
+      return false;
+    ScIterator3Ptr const it3 = m_ctx.CreateIterator3(resultNode, ScType::ConstPermPosArc, ScType::ConstNodeLink);
+    return it3->Next() && trust_utils::ReadFloatLinkContent(m_ctx, it3->Get(2), outIndicator);
+  }
+
+  bool InClass(ScAddr const & elem, char const * classId)
+  {
+    return m_ctx.CheckConnector(Find(classId), elem, ScType::ConstPermPosArc);
+  }
+
+  ScAgentContext m_ctx;
+};
+}  // namespace
+
+// §7.7 п.4: тайм-аут исполнителя — переход в отказ с кодом Timeout и
+// структурированным отказом ⊥ = ⟨c, ρ, a⟩ по правилам главы 2.
+TEST_F(LoadRealKbTest, RefusesOnTimeoutWithStructuredCauseOnRealKb)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  RealKbLifecycleHarness h;
+  ScAddr const user = h.MakeUser();
+  ScAddr const mediator = h.MakeMediator();
+  ScAddr const contextAddr = h.MakeContext();
+  ScAddr const request = h.MakeRequestInState(user, "concept_state_execution", "2", "1", "2", "4");
+  ScAddr const subtask = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_subtask"), subtask);
+  h.Link(request, subtask, "nrel_decomposed_into");
+  h.Link(subtask, h.Find("concept_subtask_status_in_progress"), "nrel_subtask_status");
+  h.Link(request, h.MakeLink("50"), "nrel_deadline");  // now = 100 → now > dl
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(h.Advance(request, contextAddr, mediator, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(h.InClass(h.Target(request, "nrel_has_state"), "concept_state_refusal"));
+
+  ScAddr const failure = h.Target(request, "nrel_resulted_in_failure");
+  ASSERT_TRUE(h.m_ctx.IsElement(failure));
+  EXPECT_TRUE(h.InClass(failure, "concept_processing_failure"));
+  EXPECT_EQ(h.Target(failure, "nrel_failure_cause"), h.Find("concept_cause_timeout"));
+  EXPECT_TRUE(h.m_ctx.IsElement(h.Target(failure, "nrel_recovery_recommendation")));
+  ScAddr const audit = h.Target(failure, "nrel_failure_audit_record");
+  ASSERT_TRUE(h.m_ctx.IsElement(audit));
+  EXPECT_TRUE(h.InClass(audit, "concept_audit_record"));
+  EXPECT_TRUE(h.m_ctx.IsElement(h.Target(audit, "nrel_has_provenance")));
+#endif
+}
+
+// §7.7 п.5: исчерпание b_q при отказавшей подзадаче — перепланирование
+// с расходом d_max (1 → 0 на переходе execution → replanning).
+TEST_F(LoadRealKbTest, ReplansWhenReassignmentBudgetExhaustedOnRealKb)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  RealKbLifecycleHarness h;
+  ScAddr const user = h.MakeUser();
+  ScAddr const mediator = h.MakeMediator();
+  ScAddr const contextAddr = h.MakeContext();
+  ScAddr const request = h.MakeRequestInState(user, "concept_state_execution", "0", "1", "2", "4");
+  ScAddr const system = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_intelligent_system"), system);
+  ScAddr const subtask = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_subtask"), subtask);
+  h.Link(request, subtask, "nrel_decomposed_into");
+  h.Link(subtask, h.Find("concept_subtask_status_failed"), "nrel_subtask_status");
+  h.Link(subtask, system, "nrel_assigned_to");
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(h.Advance(request, contextAddr, mediator, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  ScAddr const state = h.Target(request, "nrel_has_state");
+  EXPECT_TRUE(h.InClass(state, "concept_state_replanning"));
+
+  std::string dContent;
+  ScAddr const dLink = h.Target(state, "nrel_remaining_replanning_depth");
+  ASSERT_TRUE(h.m_ctx.GetLinkContent(dLink, dContent));
+  EXPECT_NEAR(std::stof(dContent), 0.0f, 0.0001f);
+#endif
+}
+
+// §7.7 п.6: исчерпание b_q и d_max — структурированный отказ
+// ⊥ = ⟨No_Competence, ρ, a_audit⟩.
+TEST_F(LoadRealKbTest, StructuredRefusalWhenRecoveryResourcesExhaustedOnRealKb)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  RealKbLifecycleHarness h;
+  ScAddr const user = h.MakeUser();
+  ScAddr const mediator = h.MakeMediator();
+  ScAddr const contextAddr = h.MakeContext();
+  ScAddr const request = h.MakeRequestInState(user, "concept_state_execution", "0", "0", "2", "4");
+  ScAddr const system = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_intelligent_system"), system);
+  ScAddr const subtask = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_subtask"), subtask);
+  h.Link(request, subtask, "nrel_decomposed_into");
+  h.Link(subtask, h.Find("concept_subtask_status_failed"), "nrel_subtask_status");
+  h.Link(subtask, system, "nrel_assigned_to");
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(h.Advance(request, contextAddr, mediator, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(h.InClass(h.Target(request, "nrel_has_state"), "concept_state_refusal"));
+
+  ScAddr const failure = h.Target(request, "nrel_resulted_in_failure");
+  ASSERT_TRUE(h.m_ctx.IsElement(failure));
+  EXPECT_EQ(h.Target(failure, "nrel_failure_cause"), h.Find("concept_cause_no_competence"));
+  EXPECT_TRUE(h.m_ctx.IsElement(h.Target(failure, "nrel_recovery_recommendation")));
+  EXPECT_TRUE(h.m_ctx.IsElement(h.Target(failure, "nrel_failure_audit_record")));
+#endif
+}
+
+// §7.7 п.7: неразрешённый конфликт блокирует публикацию результата
+// (constraint_integrated_result); после снятия конфликта публикация
+// проходит и фиксирует delivered_to.
+TEST_F(LoadRealKbTest, UnresolvedConflictBlocksPublicationOnRealKb)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  RealKbLifecycleHarness h;
+  ScAddr const user = h.MakeUser();
+  ScAddr const ir = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_integrated_result"), ir);
+  h.Link(ir, h.Find("concept_verification_passed"), "nrel_verified");
+  h.Link(ir, h.m_ctx.GenerateNode(ScType::ConstNode), "nrel_explained_by");
+  ScAddr const conflict = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_result_conflict"), conflict);
+  h.Link(ir, conflict, "nrel_has_unresolved_conflict");
+
+  auto publish = [&](float & outIndicator) -> bool
+  {
+    ScAddr const resultNode = h.m_ctx.GenerateNode(ScType::ConstNode);
+    ScAction action = h.m_ctx.GenerateAction(h.Find("action_publish_result"));
+    action.SetArguments(ir, user, resultNode);
+    if (!action.InitiateAndWait(5000) || !action.IsFinishedSuccessfully())
+      return false;
+    ScIterator3Ptr const it3 = h.m_ctx.CreateIterator3(resultNode, ScType::ConstPermPosArc, ScType::ConstNodeLink);
+    return it3->Next() && trust_utils::ReadFloatLinkContent(h.m_ctx, it3->Get(2), outIndicator);
+  };
+
+  float indicator = 1.0f;
+  ASSERT_TRUE(publish(indicator));
+  EXPECT_NEAR(indicator, 0.0f, 0.0001f);
+  EXPECT_FALSE(h.m_ctx.IsElement(h.Target(ir, "nrel_delivered_to")));
+
+  // Снятие конфликта (как после разрешения) открывает публикацию.
+  ScIterator5Ptr const unresolvedIt = h.m_ctx.CreateIterator5(
+      ir, ScType::ConstCommonArc, conflict, ScType::ConstPermPosArc, h.Find("nrel_has_unresolved_conflict"));
+  ASSERT_TRUE(unresolvedIt->Next());
+  h.m_ctx.EraseElement(unresolvedIt->Get(1));
+
+  ASSERT_TRUE(publish(indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_EQ(h.Target(ir, "nrel_delivered_to"), user);
+#endif
+}
+
+// §7.7 п.9 (часть «отказ в доступе»): запрос без nrel_formulates от
+// пользователя не проходит шаг x_verify — отказ с кодом Access_Denied.
+TEST_F(LoadRealKbTest, RefusesAccessDeniedWhenUserDoesNotFormulateRequestOnRealKb)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  RealKbLifecycleHarness h;
+  ScAddr const user = h.MakeUser();
+  ScAddr const mediator = h.MakeMediator();
+  ScAddr const contextAddr = h.MakeContext();
+  ScAddr const request = h.MakeRequestInState(user, "concept_state_verification", "2", "1", "2", "4", false);
+
+  ScAddr const ir = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_integrated_result"), ir);
+  h.Link(ir, h.Find("concept_verification_passed"), "nrel_verified");
+  h.Link(ir, h.m_ctx.GenerateNode(ScType::ConstNode), "nrel_explained_by");
+  h.Link(ir, h.m_ctx.GenerateNode(ScType::ConstNode), "nrel_has_provenance");
+  h.Link(ir, contextAddr, "nrel_generated_in_context");
+  h.Link(request, ir, "nrel_has_integrated_result");
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(h.Advance(request, contextAddr, mediator, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(h.InClass(h.Target(request, "nrel_has_state"), "concept_state_refusal"));
+  ScAddr const failure = h.Target(request, "nrel_resulted_in_failure");
+  ASSERT_TRUE(h.m_ctx.IsElement(failure));
+  EXPECT_EQ(h.Target(failure, "nrel_failure_cause"), h.Find("concept_cause_access_denied"));
+#endif
+}
+
+// §7.7 п.10: каждый ExecutionAct несёт AuditRecord, а тот —
+// ProvenanceRecord; частичный результат тоже имеет провенанс.
+TEST_F(LoadRealKbTest, ExecutionActCarriesAuditAndProvenanceOnRealKb)
+{
+#if !KB_TEST_REPO_AVAILABLE
+  GTEST_SKIP() << "sc-builder not found";
+#else
+  RealKbLifecycleHarness h;
+  ScAddr const contextAddr = h.MakeContext();
+  ScAddr const system = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_intelligent_system"), system);
+  ScAddr const subtask = h.m_ctx.GenerateNode(ScType::ConstNode);
+  h.m_ctx.GenerateConnector(ScType::ConstPermPosArc, h.Find("concept_subtask"), subtask);
+  h.Link(subtask, system, "nrel_assigned_to");
+  h.Link(subtask, h.Find("concept_subtask_status_in_progress"), "nrel_subtask_status");
+
+  ScAddr const result = h.m_ctx.GenerateNode(ScType::ConstNode);
+  ScAction regAction = h.m_ctx.GenerateAction(h.Find("action_register_partial_result"));
+  regAction.SetArguments(system, result, subtask, contextAddr);
+  ASSERT_TRUE(regAction.InitiateAndWait(5000));
+  ASSERT_TRUE(regAction.IsFinishedSuccessfully());
+
+  EXPECT_TRUE(h.InClass(result, "concept_partial_result"));
+
+  ScAddr actAddr;
+  ScIterator3Ptr const actsIt = h.m_ctx.CreateIterator3(
+      h.Find("concept_execution_act"), ScType::ConstPermPosArc, ScType::Unknown);
+  while (actsIt->Next())
+  {
+    if (h.Target(actsIt->Get(2), "nrel_executes") == subtask)
+    {
+      actAddr = actsIt->Get(2);
+      break;
+    }
+  }
+  ASSERT_TRUE(h.m_ctx.IsElement(actAddr));
+  ScAddr const audit = h.Target(actAddr, "nrel_recorded_in");
+  ASSERT_TRUE(h.m_ctx.IsElement(audit));
+  EXPECT_TRUE(h.InClass(audit, "concept_audit_record"));
+  EXPECT_TRUE(h.InClass(h.Target(audit, "nrel_has_provenance"), "concept_provenance_record"));
+  EXPECT_TRUE(h.m_ctx.IsElement(h.Target(result, "nrel_has_provenance")));
+#endif
+}
