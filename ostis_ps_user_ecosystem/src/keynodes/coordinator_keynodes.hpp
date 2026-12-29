@@ -81,6 +81,10 @@ public:
 
   static inline ScKeynode const concept_result_conflict{"concept_result_conflict", ScType::NodeConstClass};
   static inline ScKeynode const concept_preference_conflict{"concept_preference_conflict", ScType::NodeConstClass};
+  static inline ScKeynode const concept_factual_conflict{"concept_factual_conflict", ScType::NodeConstClass};
+  static inline ScKeynode const nrel_conflict_status{"nrel_conflict_status", ScType::ConstNodeNonRole};
+  static inline ScKeynode const concept_conflict_status_resolved{
+      "concept_conflict_status_resolved", ScType::NodeConstClass};
   static inline ScKeynode const nrel_has_unresolved_conflict{
       "nrel_has_unresolved_conflict", ScType::ConstNodeNonRole};
   static inline ScKeynode const nrel_conflicts_with{"nrel_conflicts_with", ScType::ConstNodeNonRole};
@@ -134,6 +138,7 @@ public:
       "concept_trust_component_reliability", ScType::NodeConstClass};
   static inline ScKeynode const nrel_has_trust_level{"nrel_has_trust_level", ScType::ConstNodeNonRole};
   static inline ScKeynode const concept_intelligent_mediator{"concept_intelligent_mediator", ScType::NodeConstClass};
+  static inline ScKeynode const concept_integrated_result{"concept_integrated_result", ScType::NodeConstClass};
   static inline ScKeynode const concept_decision_aggregation_strategy{
       "concept_decision_aggregation_strategy", ScType::NodeConstClass};
   static inline ScKeynode const concept_strategy_trust_weighted{

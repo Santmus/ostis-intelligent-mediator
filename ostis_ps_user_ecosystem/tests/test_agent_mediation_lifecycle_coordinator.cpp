@@ -489,3 +489,153 @@ TEST_F(AgentMediationLifecycleCoordinatorTest, DrivesFullPipelineFromAcceptedToP
   ASSERT_TRUE(m_ctx->IsElement(trustLevel));
   EXPECT_NEAR(ReadIndicator(*m_ctx, trustLevel), 0.10f, 0.0001f);
 }
+
+namespace
+{
+ScAddr MakePartialResultWithTrust(
+    ScAgentContext & ctx,
+    ScAddr const & subtaskAddr,
+    ScAddr const & systemAddr,
+    float trust)
+{
+  MakeRegisteredSystem(ctx, systemAddr);
+  ScAddr const resultAddr = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, CoordinatorKeynodes::concept_partial_result, resultAddr);
+  LinkByRelation(ctx, resultAddr, systemAddr, CoordinatorKeynodes::nrel_produced_by);
+  LinkByRelation(ctx, resultAddr, subtaskAddr, CoordinatorKeynodes::nrel_caused_by_subtask);
+
+  ScAddr const trustLevelAddr = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, CoordinatorKeynodes::concept_trust_level, trustLevelAddr);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, trustLevelAddr, MakeLink(ctx, std::to_string(trust)));
+  LinkByRelation(ctx, systemAddr, trustLevelAddr, CoordinatorKeynodes::nrel_has_trust_level);
+  return resultAddr;
+}
+
+ScAddr MakeConflictOnIr(ScAgentContext & ctx, ScAddr const & irAddr, ScAddr const & conflictKindClass)
+{
+  ScAddr const conflictAddr = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, CoordinatorKeynodes::concept_result_conflict, conflictAddr);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, conflictKindClass, conflictAddr);
+  LinkByRelation(ctx, irAddr, conflictAddr, CoordinatorKeynodes::nrel_has_unresolved_conflict);
+  return conflictAddr;
+}
+
+// IR «предыдущей попытки», интегрированный из частичных результатов и
+// привязанный к запросу — стартовая точка ветви К1.
+ScAddr MakePreexistingIntegratedResult(
+    ScAgentContext & ctx, ScAddr const & requestAddr, std::vector<ScAddr> const & partialResults)
+{
+  ScAddr const irAddr = ctx.GenerateNode(ScType::ConstNode);
+  ctx.GenerateConnector(ScType::ConstPermPosArc, IntegrationKeynodes::concept_integrated_result, irAddr);
+  for (ScAddr const & resultAddr : partialResults)
+    LinkByRelation(ctx, resultAddr, irAddr, IntegrationKeynodes::nrel_integrated_in);
+  LinkByRelation(ctx, requestAddr, irAddr, CoordinatorKeynodes::nrel_has_integrated_result);
+  return irAddr;
+}
+}  // namespace
+
+TEST_F(AgentMediationLifecycleCoordinatorTest, ResolvesPreferenceConflictByTrustAndAdvancesToVerification)
+{
+  CoordinatorFixture f = MakeCoordinatorFixture(*m_ctx, CoordinatorKeynodes::concept_state_aggregation);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, f.request, subtaskAddr, CoordinatorKeynodes::nrel_decomposed_into);
+  ScAddr const strongResult =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.95f);
+  ScAddr const weakResult =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.40f);
+
+  ScAddr const irAddr = MakePreexistingIntegratedResult(*m_ctx, f.request, {strongResult, weakResult});
+  ScAddr const conflictAddr = MakeConflictOnIr(*m_ctx, irAddr, CoordinatorKeynodes::concept_preference_conflict);
+  LinkByRelation(
+      *m_ctx, f.request, CoordinatorKeynodes::concept_strategy_trust_weighted,
+      CoordinatorKeynodes::nrel_aggregation_strategy);
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(Advance(*m_ctx, f, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(IsInClass(*m_ctx, CurrentState(*m_ctx, f.request), CoordinatorKeynodes::concept_state_verification));
+
+  // Конфликт разрешён по доверию и сохранён в провенансе.
+  EXPECT_EQ(
+      TargetOf(*m_ctx, conflictAddr, CoordinatorKeynodes::nrel_conflict_status),
+      CoordinatorKeynodes::concept_conflict_status_resolved);
+
+  // Запрос переключен на интегрированный результат резолвера — с
+  // объяснением (resolves_conflict) и контекстом генерации.
+  ScAddr const resolvedIr = TargetOf(*m_ctx, f.request, CoordinatorKeynodes::nrel_has_integrated_result);
+  ASSERT_TRUE(m_ctx->IsElement(resolvedIr));
+  EXPECT_NE(resolvedIr, irAddr);
+  EXPECT_TRUE(m_ctx->IsElement(TargetOf(*m_ctx, resolvedIr, IntegrationKeynodes::nrel_explained_by)));
+  EXPECT_EQ(TargetOf(*m_ctx, resolvedIr, IntegrationKeynodes::nrel_generated_in_context), f.context);
+}
+
+TEST_F(AgentMediationLifecycleCoordinatorTest, FactualConflictEscalatesToClarificationWithoutResolver)
+{
+  CoordinatorFixture f = MakeCoordinatorFixture(*m_ctx, CoordinatorKeynodes::concept_state_aggregation);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, f.request, subtaskAddr, CoordinatorKeynodes::nrel_decomposed_into);
+  ScAddr const firstResult =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.95f);
+  ScAddr const secondResult =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.90f);
+
+  ScAddr const irAddr = MakePreexistingIntegratedResult(*m_ctx, f.request, {firstResult, secondResult});
+  ScAddr const conflictAddr = MakeConflictOnIr(*m_ctx, irAddr, CoordinatorKeynodes::concept_factual_conflict);
+  LinkByRelation(
+      *m_ctx, f.request, CoordinatorKeynodes::concept_strategy_trust_weighted,
+      CoordinatorKeynodes::nrel_aggregation_strategy);
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(Advance(*m_ctx, f, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(IsInClass(*m_ctx, CurrentState(*m_ctx, f.request), CoordinatorKeynodes::concept_state_clarification));
+
+  // Фактический конфликт резолвером не тронут: статус не resolved,
+  // IR запроса остался прежним.
+  EXPECT_NE(
+      TargetOf(*m_ctx, conflictAddr, CoordinatorKeynodes::nrel_conflict_status),
+      CoordinatorKeynodes::concept_conflict_status_resolved);
+  EXPECT_EQ(TargetOf(*m_ctx, f.request, CoordinatorKeynodes::nrel_has_integrated_result), irAddr);
+}
+
+TEST_F(AgentMediationLifecycleCoordinatorTest, PreferenceConflictWithNonTrustStrategyEscalatesToClarification)
+{
+  CoordinatorFixture f = MakeCoordinatorFixture(*m_ctx, CoordinatorKeynodes::concept_state_aggregation);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, f.request, subtaskAddr, CoordinatorKeynodes::nrel_decomposed_into);
+  ScAddr const firstResult =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.95f);
+  ScAddr const secondResult =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.90f);
+
+  ScAddr const irAddr = MakePreexistingIntegratedResult(*m_ctx, f.request, {firstResult, secondResult});
+  MakeConflictOnIr(*m_ctx, irAddr, CoordinatorKeynodes::concept_preference_conflict);
+  LinkByRelation(
+      *m_ctx, f.request, m_ctx->GenerateNode(ScType::ConstNode), CoordinatorKeynodes::nrel_aggregation_strategy);
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(Advance(*m_ctx, f, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(IsInClass(*m_ctx, CurrentState(*m_ctx, f.request), CoordinatorKeynodes::concept_state_clarification));
+  EXPECT_EQ(TargetOf(*m_ctx, f.request, CoordinatorKeynodes::nrel_has_integrated_result), irAddr);
+}
+
+TEST_F(AgentMediationLifecycleCoordinatorTest, SkipsReaggregationWhenIntegratedResultAlreadyClean)
+{
+  CoordinatorFixture f = MakeCoordinatorFixture(*m_ctx, CoordinatorKeynodes::concept_state_aggregation);
+  ScAddr const subtaskAddr = m_ctx->GenerateNode(ScType::ConstNode);
+  LinkByRelation(*m_ctx, f.request, subtaskAddr, CoordinatorKeynodes::nrel_decomposed_into);
+  ScAddr const resultAddr =
+      MakePartialResultWithTrust(*m_ctx, subtaskAddr, m_ctx->GenerateNode(ScType::ConstNode), 0.95f);
+
+  ScAddr const irAddr = MakePreexistingIntegratedResult(*m_ctx, f.request, {resultAddr});
+  LinkByRelation(
+      *m_ctx, f.request, CoordinatorKeynodes::concept_strategy_trust_weighted,
+      CoordinatorKeynodes::nrel_aggregation_strategy);
+
+  float indicator = 0.0f;
+  ASSERT_TRUE(Advance(*m_ctx, f, indicator));
+  EXPECT_NEAR(indicator, 1.0f, 0.0001f);
+  EXPECT_TRUE(IsInClass(*m_ctx, CurrentState(*m_ctx, f.request), CoordinatorKeynodes::concept_state_verification));
+  EXPECT_EQ(TargetOf(*m_ctx, f.request, CoordinatorKeynodes::nrel_has_integrated_result), irAddr);
+}

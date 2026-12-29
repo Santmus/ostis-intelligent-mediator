@@ -6,6 +6,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <vector>
+#include <algorithm>
 
 #include <sc-memory/sc_memory_headers.hpp>
 
@@ -123,12 +124,15 @@ ScAddr ResolveActionClass(ScAgentContext & context, ScAddr const & realizationAd
 // Вызов суб-агента по спецификации из KB. При таймауте (например, при
 // переполнении пула потоков) или ошибке действия не выполняет ретраев:
 // возвращает false, а вызывающий код завершает шаг с ошибкой.
+// При успехе outResultAddr (если задан) получает структуру результата
+// суб-действия — единственный однозначный источник rrel_*-результатов.
 bool InvokeAgent(
     ScAgentContext & context,
     ScAddr const & realizationAddr,
     std::initializer_list<ScAddr> const & args,
     ScAddr const & resultNode,
-    float & outIndicator)
+    float & outIndicator,
+    ScAddr * outResultAddr = nullptr)
 {
   ScAddr const actionClassAddr = ResolveActionClass(context, realizationAddr);
   if (!context.IsElement(actionClassAddr))
@@ -144,6 +148,8 @@ bool InvokeAgent(
   }
   if (!subAction.InitiateAndWait(kSubActionTimeoutMs) || !subAction.IsFinishedSuccessfully())
     return false;
+  if (outResultAddr)
+    *outResultAddr = subAction.GetResult();
   return ReadIndicator(context, resultNode, outIndicator);
 }
 
@@ -519,33 +525,53 @@ public:
       }
     }
 
+    // К1 (ратификация 29.12.2026, Conflict Resolution Routing
+    // Commission): интегрированный результат с неразрешёнными
+    // конфликтами сначала пытаем разрешить по доверию — но только для
+    // конфликтов предпочтений и при допускающей это стратегии запроса
+    // (статья §3.7). Фактический конфликт, несовместимая стратегия или
+    // неудача разрешения идут в x_clar/отказ без изменений.
+    ScAddr const existingIrAddr = TargetOf(m_context, m_requestAddr, CoordinatorKeynodes::nrel_has_integrated_result);
+    if (m_context.IsElement(existingIrAddr))
+    {
+      std::vector<ScAddr> const conflicts = UnresolvedConflictsOf(existingIrAddr);
+      if (!conflicts.empty())
+        return ResolveConflictsOrEscalate(action, groupAddr, strategyAddr, conflicts);
+
+      // Результат уже интегрирован и конфликтов нет — повторная
+      // агрегация не нужна, сразу в x_verify.
+      return TransitionTo(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_state_verification);
+    }
+
     ScAddr const aggNode = m_context.GenerateNode(ScType::ConstNode);
     float aggregated = 0.0f;
+    ScAddr aggResultAddr;
     if (!InvokeAgent(
             m_context,
             CoordinatorKeynodes::sc_agent_of_aggregate_results,
             {groupAddr, strategyAddr, m_contextAddr, aggNode},
             aggNode,
-            aggregated))
+            aggregated,
+            &aggResultAddr))
       return action.FinishWithError();
     if (aggregated < 1.0f)
       return Refuse(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_cause_unresolved_conflict);
 
-    // Интегрированный результат связывается с запросом для шага x_verify.
-    ScAddr const irAddr = FindIntegratedResult(groupAddr);
+    // Интегрированный результат читается из структуры результата
+    // суб-действия (rrel_1), а не поиском по группе: свежий IR однозначен,
+    // тогда как у частичных результатов может остаться integrated_in от
+    // IR предыдущей попытки.
+    ScAddr const irAddr = StructureIntegratedResult(aggResultAddr);
     if (!m_context.IsElement(irAddr))
       return action.FinishWithError();
     SetFunctionalRelationTarget(m_context, m_requestAddr, CoordinatorKeynodes::nrel_has_integrated_result, irAddr);
 
-    if (HasRelation(m_context, irAddr, CoordinatorKeynodes::nrel_has_unresolved_conflict))
-    {
-      ScAddr const stateAddr = TargetOf(m_context, m_requestAddr, CoordinatorKeynodes::nrel_has_state);
-      float clarRem = 0.0f;
-      if (ReadResource(m_context, stateAddr, CoordinatorKeynodes::nrel_remaining_clarification_rounds, clarRem)
-          && clarRem > 0.0f)
-        return TransitionTo(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_state_clarification);
-      return Refuse(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_cause_unresolved_conflict);
-    }
+    // Агент агрегации конфликты не создаёт; детектирование — внешний
+    // шов платформы, овеществляющий конфликт дугой has_unresolved_conflict
+    // на IR. Если шов сработал синхронно — обрабатываем здесь же.
+    std::vector<ScAddr> const conflicts = UnresolvedConflictsOf(irAddr);
+    if (!conflicts.empty())
+      return ResolveConflictsOrEscalate(action, groupAddr, strategyAddr, conflicts);
     return TransitionTo(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_state_verification);
   }
 
@@ -626,18 +652,104 @@ public:
   }
 
 private:
-  ScAddr FindIntegratedResult(ScAddr const & groupAddr)
+  // FormResult sc-machine добавляет элементы в структуру результата
+  // обычными дугами принадлежности (без rrel_*), поэтому искомый
+  // интегрированный результат выбирается по классу среди элементов
+  // структуры — единственный однозначный критерий.
+  ScAddr StructureIntegratedResult(ScAddr const & resultAddr)
   {
-    ScIterator3Ptr const membersIt = m_context.CreateIterator3(groupAddr, ScType::ConstPermPosArc, ScType::Unknown);
-    while (membersIt->Next())
+    if (!m_context.IsElement(resultAddr))
+      return ScAddr::Empty;
+    ScIterator3Ptr const it3 = m_context.CreateIterator3(resultAddr, ScType::ConstPermPosArc, ScType::Unknown);
+    while (it3->Next())
     {
-      ScIterator5Ptr const irIt = m_context.CreateIterator5(
-          membersIt->Get(2), ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
-          CoordinatorKeynodes::nrel_integrated_in);
-      if (irIt->Next())
-        return irIt->Get(2);
+      ScAddr const & elemAddr = it3->Get(2);
+      if (m_context.CheckConnector(
+              CoordinatorKeynodes::concept_integrated_result, elemAddr, ScType::ConstPermPosArc))
+        return elemAddr;
     }
     return ScAddr::Empty;
+  }
+
+  std::vector<ScAddr> UnresolvedConflictsOf(ScAddr const & irAddr)
+  {
+    std::vector<ScAddr> conflicts;
+    ScIterator5Ptr const it5 = m_context.CreateIterator5(
+        irAddr, ScType::ConstCommonArc, ScType::Unknown, ScType::ConstPermPosArc,
+        CoordinatorKeynodes::nrel_has_unresolved_conflict);
+    while (it5->Next())
+      conflicts.push_back(it5->Get(2));
+    return conflicts;
+  }
+
+  // Вызов AgentResolveByTrustWeighted (3 аргумента, без узла уровня
+  // результата — поэтому вне общего InvokeAgent). Успех = успешное
+  // завершение действия + перевод конфликта в resolved; новый
+  // интегрированный результат читается через rrel_1 структуры результата.
+  bool InvokeResolver(ScAddr const & groupAddr, ScAddr const & conflictAddr, ScAddr & outIrAddr)
+  {
+    ScAddr const recordClass = ResolveActionClass(m_context, CoordinatorKeynodes::sc_agent_of_resolve_by_trust_weighted);
+    if (!m_context.IsElement(recordClass))
+      return false;
+    ScAction subAction = m_context.GenerateAction(recordClass);
+    subAction.SetArguments(groupAddr, conflictAddr, m_contextAddr);
+    if (!subAction.InitiateAndWait(kSubActionTimeoutMs) || !subAction.IsFinishedSuccessfully())
+      return false;
+    if (TargetOf(m_context, conflictAddr, CoordinatorKeynodes::nrel_conflict_status)
+        != CoordinatorKeynodes::concept_conflict_status_resolved)
+      return false;
+    outIrAddr = StructureIntegratedResult(subAction.GetResult());
+    return m_context.IsElement(outIrAddr);
+  }
+
+  // К1: конфликты предпочтений при стратегии trust_weighted разрешаются
+  // голосованием по доверию; всё остальное — уточнение либо отказ.
+  ScResult ResolveConflictsOrEscalate(
+      ScAction & action,
+      ScAddr const & groupAddr,
+      ScAddr const & strategyAddr,
+      std::vector<ScAddr> const & conflicts)
+  {
+    bool const canResolveByTrust =
+        IsClassMember(m_context, strategyAddr, CoordinatorKeynodes::concept_strategy_trust_weighted)
+        && std::all_of(
+            conflicts.begin(),
+            conflicts.end(),
+            [&](ScAddr const & conflictAddr)
+            {
+              return IsClassMember(m_context, conflictAddr, CoordinatorKeynodes::concept_preference_conflict)
+                     && !IsClassMember(m_context, conflictAddr, CoordinatorKeynodes::concept_factual_conflict);
+            });
+
+    if (canResolveByTrust)
+    {
+      ScAddr resolvedIrAddr;
+      bool allResolved = true;
+      for (ScAddr const & conflictAddr : conflicts)
+      {
+        if (!InvokeResolver(groupAddr, conflictAddr, resolvedIrAddr))
+        {
+          allResolved = false;
+          break;
+        }
+      }
+      if (allResolved && m_context.IsElement(resolvedIrAddr))
+      {
+        // Разрешённый конфликт сохранён в провенансе, а запрос
+        // переключается на интегрированный результат резолвера — он
+        // несёт объяснение с resolves_conflict (статья, eq:integrated).
+        SetFunctionalRelationTarget(
+            m_context, m_requestAddr, CoordinatorKeynodes::nrel_has_integrated_result, resolvedIrAddr);
+        return TransitionTo(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_state_verification);
+      }
+    }
+
+    ScAddr const stateAddr = TargetOf(m_context, m_requestAddr, CoordinatorKeynodes::nrel_has_state);
+    float clarRem = 0.0f;
+    if (ReadResource(m_context, stateAddr, CoordinatorKeynodes::nrel_remaining_clarification_rounds, clarRem)
+        && clarRem > 0.0f)
+      return TransitionTo(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_state_clarification);
+    return Refuse(action, CoordinatorKeynodes::concept_state_aggregation, CoordinatorKeynodes::concept_cause_unresolved_conflict);
   }
 
   // Посттерминальное обновление t_rel (статья, §3.9, шаг 10): только по
