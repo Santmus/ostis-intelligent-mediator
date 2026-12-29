@@ -85,7 +85,7 @@ Code: `ostis_ps_user_ecosystem/src/agent/`. Rule ontology:
 | [[AgentEvaluateContextAwareLayout]] | `action_evaluate_context_aware_layout` | indicator (decision) + strategy marker | two-flag OR gate over two new ontology flags |
 | [[AgentLinkExplanationToProvenance]] | `action_link_explanation_to_provenance` | `nrel_prov_was_derived_from`/`nrel_prov_used`/`nrel_prov_was_attributed_to` | role-to-relation wiring |
 | [[AgentRecordStateTransition]] | `action_record_state_transition` | `nrel_has_state` + `concept_state_transition` + `AuditRecord`/`ProvenanceRecord` | admissibility + resource gate, mechanical bundle construction |
-| [[AgentMediationLifecycleCoordinator]] | `action_advance_lifecycle` | single-step orchestration via KB bridge + `⊥ = ⟨c, ϱ, a⟩` | per-request mutex, explicit step outcomes, post-terminal trust |
+| [[AgentMediationLifecycleCoordinator]] | `action_advance_lifecycle` | single-step orchestration via KB bridge + `⊥ = ⟨c, ϱ, a⟩` | per-request mutex, explicit step outcomes, post-terminal trust, trust-weighted resolution of preference conflicts (К1, §5.31) |
 
 ## How to read these notes
 

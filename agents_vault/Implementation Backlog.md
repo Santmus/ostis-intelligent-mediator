@@ -517,3 +517,20 @@ remains an LLM-shaped task.
    фрагмента T(q); (2) явное правило сброса b_rem; (3) оркестратор для
    цепочки x_* → x_replan → x_plan. См. Replan and Escalation
    Commission 14.12.2026.md.
+
+> [!note] Update 29.12.2026
+> Хвост интеграции и оркестрации реализован: `AgentAggregateResults`,
+> `AgentPublishResult` (§5.23–5.24), `AgentReassignSubtask`,
+> `AgentEscalateToHuman`, `AgentExecutionMonitor` (§5.25–5.27),
+> пошаговый `AgentMediationLifecycleCoordinator` (§5.29) со
+> структурированным отказом ⊥ = ⟨c, ρ, a⟩ — это закрывает пункт 2
+> «Article Compliance Gaps» ниже (диагностический код причины пишет
+> маршрут отказа координатора). К1: разрешение конфликтов предпочтений
+> по доверию подключено к шагу агрегации координатора (§5.31).
+> Сквозные сценарии §7.7 покрыты тестами на реальной KB (§7.8).
+> Остаются: `AgentBuildPlan` и `AgentReplanRequest` (заблокированы
+> библиотекой шаблонов декомпозиции), интерпретация запроса по
+> намерению (agent_request_interpreter, LLM-шов), порождающий детектор
+> конфликтов (agent_conflict_detector), вычисление γ
+> (affirmation_quality_integral_score) и агенты обновления модели
+> пользователя — Phases 3–4 дорожной карты (AGENTS_AUDIT §7.6).

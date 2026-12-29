@@ -30,7 +30,7 @@ SCs sources intended to be built with `sc-builder` as part of
 `ostis-web-platform`:
 
 - `concepts/` — basic concepts (including `concept_sc_agent` and the
-  catalog of 12 agents);
+  catalog of 14 agent groups);
 - `relations/`, `definitions/`, `axioms/` — ontology relations and
   formal apparatus;
 - `rules/` — formal rules for each agent (e.g.,
@@ -64,7 +64,7 @@ and an overview of unimplemented candidates
 
 ## Implemented agents
 
-Twenty-nine sc-agents of the `TrustModule` operationalize rules from the
+Thirty-five sc-agents of the `TrustModule` operationalize rules from the
 `concepts/sc_agents.scs` catalog:
 
 | Group | Agents | Rules file | Status |
@@ -73,12 +73,12 @@ Twenty-nine sc-agents of the `TrustModule` operationalize rules from the
 | `agent_cooperative_executor` | `AgentDispatchReadySubtask`, `AgentRegisterPartialResult`, `AgentPropagateToDependent` | `rules_cooperation.scs` | complete |
 | `agent_integrity_checker` | `AgentValidateCardinalityConstraint`, `AgentValidateProvenanceChain` | `rules_integrity_validation.scs` | complete (7 of 7 rules) |
 | `agent_provenance_registrar` | `AgentComputePiMetric`, `AgentValidateProvenanceChain`*, `AgentRecordProvEntity`, `AgentRecordProvActivity`, `AgentLinkExplanationToProvenance` | `rules_provenance_completion.scs` | partial (5 of 6 rules) |
-| `agent_result_integrator` | `AgentResolveByTrustWeighted`, `AgentValidateIntegration` | `rules_integration.scs` | partial (2 of 5 rules) |
+| `agent_result_integrator` | `AgentResolveByTrustWeighted`, `AgentValidateIntegration`, `AgentAggregateResults`, `AgentPublishResult` | `rules_integration.scs` | partial (4 of 5 rules; integral quality score γ not computed) |
 | `agent_explanation_builder` | `AgentBuildExplanation` | `rules_explanation.scs` | partial (structural core of 4 rules) |
-| `agent_coalition_reconfigurator` | `AgentExcludeFromCoalition`, `AgentReassignOnResourceExhaustion` | `rules_coalition_reconfiguration.scs` | partial (2 of 4 rules) |
+| `agent_coalition_reconfigurator` | `AgentExcludeFromCoalition`, `AgentReassignOnResourceExhaustion`, `AgentReassignSubtask`, `AgentEscalateToHuman` | `rules_coalition_reconfiguration.scs` | partial (recovery branch; plan building blocked on decomposition templates) |
 | `agent_task_decomposer` | `AgentCheckAcyclicity` | `rules_decomposition.scs` | partial (1 of 3 rules) |
-| `agent_task_allocator` | `AgentAllocateSubtasks`, `AgentHandleNoAdmissibleAssignment` | `rules_allocation.scs` | partial (2 of 4 rules) |
-| lifecycle (constraints) | `AgentRecordStateTransition` | `rules_mediation_orchestration.scs` | partial (mechanical transition + resource/provenance bundle) |
+| `agent_task_allocator` | `AgentAllocateSubtasks`, `AgentHandleNoAdmissibleAssignment`, `AgentComputeSimType` | `rules_allocation.scs` | partial (allocation + Wu–Palmer task-type similarity) |
+| lifecycle orchestration | `AgentRecordStateTransition`, `AgentExecutionMonitor`, `AgentMediationLifecycleCoordinator` | `rules_mediation_orchestration.scs` | step machine complete (single-step coordinator with structured refusal ⊥ = ⟨c, ρ, a⟩; preference conflicts resolved by trust weighting) |
 | security (no single owner) | `AgentDetectAnomalousRequestRate`, `AgentValidateRightToExplanation` | `rules_security_privacy.scs` | partial (2 of 7 rules) |
 | adaptive interface (no single owner) | `AgentEvaluateProgressiveDisclosure`, `AgentChooseModality`, `AgentEvaluateContextAwareLayout` | `rules_user_adaptation.scs` | partial (3 of 6 rules) |
 
@@ -113,3 +113,9 @@ To run an agent against a live `sc-server` without rebuilding tests, use
 An overview of the remaining unimplemented agents/rules with a readiness
 assessment for each (READY / PARTIAL / NO) is in
 [`agents_vault/Implementation Backlog.md`](agents_vault/Implementation%20Backlog.md).
+The end-to-end lifecycle scenarios (§7.7 of
+[`AGENTS_AUDIT.md`](ostis_ps_user_ecosystem/AGENTS_AUDIT.md)) are covered
+by 10 tests against a real-KB copy; what remains are the external
+semantic seams (request interpretation by intention, plan building from
+a decomposition template library, conflict detection) and the
+experiment-oriented Phases 3–4.
